@@ -1,0 +1,6 @@
+{
+  "name": "MonoDesk",
+  "description": "Ruang kerja harian monokrom lintas perangkat dengan Firebase Auth, Cloud Firestore, Google Workspace, dan Asisten Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
