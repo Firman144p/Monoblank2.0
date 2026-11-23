@@ -5,6 +5,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   LogOut,
+  Menu,
   NotebookPen,
   PanelRightClose,
   PanelRightOpen,
@@ -12,6 +13,7 @@ import {
   RefreshCw,
   Sparkles,
   Wallet,
+  X,
 } from 'lucide-react';
 import { ConfirmModal } from './components/ConfirmModal';
 import { EditEventModal } from './components/EditEventModal';
@@ -108,6 +110,7 @@ export default function App() {
   const [googleTab, setGoogleTab] = useState<GoogleSubTab>('calendar');
   const [desktopGeminiOpen, setDesktopGeminiOpen] = useState(true);
   const [mobileGeminiOpen, setMobileGeminiOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
 
   // Auth & Sync State
@@ -173,7 +176,7 @@ export default function App() {
     setToast(msg);
     window.setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
-    }, 3200);
+    }, msg.length > 60 ? 6000 : 3500);
   }, []);
 
   // Load Google Workspace data if token exists
@@ -1032,9 +1035,18 @@ export default function App() {
         </div>
       </aside>
 
-      {/* MOBILE COMPACT TOP BAR */}
-      <header className="lg:hidden sticky top-0 z-30 h-[52px] px-4 border-b border-[#27272A] bg-[#09090B]/95 backdrop-blur-md flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+      {/* MOBILE COMPACT TOP BAR WITH HAMBURGER MENU */}
+      <header className="lg:hidden sticky top-0 z-30 h-[52px] px-3 border-b border-[#27272A] bg-[#09090B]/95 backdrop-blur-md flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Buka menu navigasi"
+            aria-expanded={mobileNavOpen}
+            className="min-h-[38px] min-w-[38px] flex items-center justify-center border border-[#27272A] bg-[#111113] text-[#FAFAFA] hover:bg-[#18181B] rounded-md cursor-pointer shrink-0"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
           <span className="text-base font-bold tracking-tight text-[#FAFAFA] whitespace-nowrap">
             MonoDesk
           </span>
@@ -1072,6 +1084,132 @@ export default function App() {
           )}
         </div>
       </header>
+
+      {/* MOBILE HAMBURGER SLIDE-OVER NAVIGATION DRAWER */}
+      {mobileNavOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-50 flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu Navigasi MonoDesk"
+        >
+          <div
+            className="fixed inset-0 bg-black/75 backdrop-blur-[1px]"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <aside className="relative z-10 w-[272px] max-w-[82vw] h-full bg-[#09090B] border-r border-[#27272A] flex flex-col shadow-2xl">
+            <div className="px-4 py-3.5 border-b border-[#27272A] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="text-base font-bold tracking-tight text-[#FAFAFA]">MonoDesk</span>
+                <SyncBadge
+                  syncState={syncState}
+                  pendingCount={pendingCount}
+                  isAuthenticated={Boolean(user)}
+                  syncError={syncError}
+                  onRetrySync={() => void runQueueFlush()}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                aria-label="Tutup menu"
+                className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-md cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  setQuickAddOpen(true);
+                }}
+                className="w-full min-h-[42px] px-3 inline-flex items-center justify-center gap-2 text-xs font-medium bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] rounded-md transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Aksi Cepat</span>
+              </button>
+            </div>
+
+            <nav className="flex-1 px-3 py-1 space-y-1 overflow-y-auto" aria-label="Daftar Menu">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = section === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setSection(item.id);
+                      setMobileNavOpen(false);
+                    }}
+                    className={`w-full min-h-[44px] px-3 flex items-center gap-3 text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                      active
+                        ? 'bg-[#18181B] text-[#FAFAFA] border border-[#27272A]'
+                        : 'text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#111113]'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="p-3 pb-16 border-t border-[#27272A] space-y-2.5">
+              <PWAInstallButton />
+
+              {user ? (
+                <div className="border border-[#27272A] bg-[#111113] rounded-md p-2.5 space-y-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-[#FAFAFA] truncate">
+                      {user.displayName || 'Pengguna'}
+                    </p>
+                    <p className="text-[11px] text-[#71717A] truncate">{user.email}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {isPreviewMode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileNavOpen(false);
+                          void handleConnectGoogle();
+                        }}
+                        disabled={authLoading}
+                        className="flex-1 py-1.5 text-[11px] font-medium border border-[#27272A] bg-[#09090B] text-[#FAFAFA] hover:bg-[#18181B] rounded cursor-pointer"
+                      >
+                        Aktifkan Workspace
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileNavOpen(false);
+                        void handleSignOut();
+                      }}
+                      aria-label="Keluar"
+                      className="p-1.5 text-[#A1A1AA] hover:text-[#FAFAFA] border border-[#27272A] rounded cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <GoogleSignInButton
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    void handleSignIn();
+                  }}
+                  loading={authLoading}
+                  label="Masuk Google"
+                />
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* MAIN CONTENT VIEWPORT */}
       <main
@@ -1232,10 +1370,10 @@ export default function App() {
         </aside>
       )}
 
-      {/* MOBILE GEMINI BOTTOM SHEET / FULL PANEL */}
+      {/* MOBILE GEMINI SHEET (KEPT CLEAR OF BOTTOM-RIGHT HOSTING WATERMARK) */}
       {mobileGeminiOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-black/75 flex flex-col justify-end">
-          <div className="h-[88vh] w-full bg-[#09090B] border-t border-[#27272A] rounded-t-2xl overflow-hidden flex flex-col">
+        <div className="lg:hidden fixed inset-0 z-50 bg-black/75 flex flex-col justify-end p-2 pb-16">
+          <div className="h-[80dvh] w-full bg-[#09090B] border border-[#27272A] rounded-xl overflow-hidden flex flex-col shadow-2xl">
             <GeminiAssistantPanel
               context={geminiContext}
               briefing={briefing}
@@ -1262,41 +1400,15 @@ export default function App() {
         </div>
       )}
 
-      {/* MOBILE ONE-HANDED QUICK ACTION (+) BUTTON */}
+      {/* MOBILE ONE-HANDED QUICK ACTION (+) BUTTON (RAISED CLEAR OF BOTTOM-RIGHT WATERMARK) */}
       <button
         type="button"
         onClick={() => setQuickAddOpen(true)}
         aria-label="Aksi Cepat"
-        className="lg:hidden fixed right-4 bottom-20 z-40 h-12 w-12 rounded-full bg-[#FAFAFA] text-[#09090B] border border-[#27272A] shadow-lg flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+        className="lg:hidden fixed right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+4.25rem)] z-40 h-12 w-12 rounded-full bg-[#FAFAFA] text-[#09090B] border border-[#27272A] shadow-xl flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
       >
         <Plus className="w-5 h-5" />
       </button>
-
-      {/* MOBILE FIXED BOTTOM NAVIGATION BAR */}
-      <nav
-        aria-label="Navigasi Bawah"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#09090B]/95 backdrop-blur-md border-t border-[#27272A] pb-safe"
-      >
-        <div className="grid grid-cols-5 h-14 items-center">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = section === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setSection(item.id)}
-                className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
-                  active ? 'text-[#FAFAFA]' : 'text-[#71717A]'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span className="text-[10px] font-medium whitespace-nowrap">{item.shortLabel}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
 
       {/* QUICK ADD MODAL */}
       <QuickAddModal
@@ -1382,7 +1494,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed top-16 lg:top-auto lg:bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-[#18181B] border border-[#27272A] text-[#FAFAFA] text-xs rounded-md shadow-lg whitespace-nowrap"
+          className="fixed top-16 lg:top-auto lg:bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-[min(92vw,32rem)] px-4 py-2.5 bg-[#18181B] border border-[#27272A] text-[#FAFAFA] text-xs rounded-md shadow-lg text-center leading-relaxed"
         >
           {toast}
         </div>

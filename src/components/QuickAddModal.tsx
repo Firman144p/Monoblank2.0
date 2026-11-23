@@ -106,12 +106,12 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-2 pb-16 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Tambah Cepat MonoDesk"
     >
-      <div className="w-full sm:max-w-lg border-t sm:border border-[#27272A] bg-[#111113] rounded-t-2xl sm:rounded-lg p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div className="w-full sm:max-w-lg border border-[#27272A] bg-[#111113] rounded-xl sm:rounded-lg p-5 space-y-4 max-h-[82dvh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-[#FAFAFA]">Aksi Cepat</h2>
           <button

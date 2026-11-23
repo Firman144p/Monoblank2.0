@@ -75,6 +75,25 @@ export function subscribeAuth(
   });
 }
 
+function formatAuthError(err: unknown): Error {
+  const code =
+    err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code) : '';
+  const host = typeof window !== 'undefined' ? window.location.hostname : 'domain ini';
+
+  if (code === 'auth/unauthorized-domain') {
+    return new Error(
+      `Domain "${host}" belum diizinkan di Firebase Auth. Tambahkan "${host}" di Firebase Console > Authentication > Settings > Authorized domains.`
+    );
+  }
+  if (code === 'auth/popup-blocked') {
+    return new Error('Popup login Google diblokir browser. Izinkan popup untuk situs ini lalu coba lagi.');
+  }
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return new Error('Popup login Google ditutup sebelum selesai.');
+  }
+  return err instanceof Error ? err : new Error(String(err));
+}
+
 export async function signInWithGoogle(): Promise<{ user: User; accessToken: string | null }> {
   isSigningIn = true;
   try {
@@ -83,6 +102,8 @@ export async function signInWithGoogle(): Promise<{ user: User; accessToken: str
     const credential = GoogleAuthProvider.credentialFromResult(result);
     cachedAccessToken = credential?.accessToken ?? null;
     return { user: result.user, accessToken: cachedAccessToken };
+  } catch (err) {
+    throw formatAuthError(err);
   } finally {
     isSigningIn = false;
   }
@@ -96,6 +117,8 @@ export async function reauthorizeWorkspaceScopes(): Promise<{ user: User; access
     const credential = GoogleAuthProvider.credentialFromResult(result);
     cachedAccessToken = credential?.accessToken ?? null;
     return { user: result.user, accessToken: cachedAccessToken };
+  } catch (err) {
+    throw formatAuthError(err);
   } finally {
     isSigningIn = false;
   }

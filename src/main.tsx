@@ -15,11 +15,16 @@ if (import.meta.env.PROD) {
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('error', (event) => {
-    if (event.filename && event.filename.startsWith('chrome-extension://')) {
-      event.preventDefault();
-    }
-  });
+  window.addEventListener(
+    'error',
+    (event) => {
+      if (event.filename && event.filename.startsWith('chrome-extension://')) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    },
+    true
+  );
 }
 
 createRoot(document.getElementById('root')!).render(
