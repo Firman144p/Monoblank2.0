@@ -1,3 +1,4 @@
+import { getFirebaseIdToken } from '../lib/firebase';
 import { GeminiDailyBriefing, TextToActionProposal } from '../types/workspace';
 
 export interface WorkspaceContextSummary {
@@ -23,6 +24,11 @@ async function postGeminiJson<T>(
   body: unknown,
   fallbackError: string
 ): Promise<T> {
+  const idToken = await getFirebaseIdToken();
+  if (!idToken) {
+    throw new Error('Silakan masuk dengan akun Google terlebih dahulu untuk menggunakan Asisten Gemini.');
+  }
+
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
@@ -32,6 +38,7 @@ async function postGeminiJson<T>(
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
+        Authorization: `Bearer ${idToken}`,
       },
       cache: 'no-store',
       body: JSON.stringify(body),

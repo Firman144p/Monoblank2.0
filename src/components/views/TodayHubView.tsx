@@ -19,6 +19,10 @@ import { formatTimeRange, getTodayISO } from '../../utils/formatters';
 type TodayFilter = 'all' | 'events' | 'tasks' | 'completed';
 
 interface TodayHubViewProps {
+  isAuthenticated: boolean;
+  aiConsentAccepted: boolean;
+  onAcceptAiConsent: () => void;
+  onSignIn: () => void;
   events: CalendarEventItem[];
   tasks: GoogleTaskItem[];
   isPreviewMode: boolean;
@@ -37,6 +41,10 @@ interface TodayHubViewProps {
 }
 
 export const TodayHubView: React.FC<TodayHubViewProps> = ({
+  isAuthenticated,
+  aiConsentAccepted,
+  onAcceptAiConsent,
+  onSignIn,
   events,
   tasks,
   isPreviewMode,
@@ -75,6 +83,21 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
     [tasks]
   );
 
+  const totalTasksCount = tasks.length;
+  const taskCompletionPct =
+    totalTasksCount > 0 ? Math.round((completedTasks.length / totalTasksCount) * 100) : 0;
+  const ringRadius = 15;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - taskCompletionPct / 100);
+
+  const greetingLabel = useMemo(() => {
+    const hour = new Date().getHours();
+    if (hour < 11) return 'Selamat pagi';
+    if (hour < 15) return 'Selamat siang';
+    if (hour < 18) return 'Selamat sore';
+    return 'Selamat malam';
+  }, []);
+
   const handleQuickSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickTitle.trim() || submitting) return;
@@ -94,9 +117,10 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Header Row */}
-      <div className="flex flex-wrap items-end justify-between gap-3 pb-4 border-b border-[#27272A]">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b glass-divider">
         <div>
           <p className="text-xs font-mono text-[#A1A1AA] tabular-nums">
+            {greetingLabel} ·{' '}
             {new Intl.DateTimeFormat('id-ID', {
               weekday: 'long',
               day: 'numeric',
@@ -108,21 +132,51 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
             Today Hub
           </h1>
         </div>
-        <div className="flex items-center gap-3 text-xs text-[#A1A1AA] font-mono tabular-nums">
-          <span>{todayEvents.length} jadwal</span>
-          <span aria-hidden="true">·</span>
-          <span>{activeTasks.length} tugas aktif</span>
+
+        <div className="flex items-center gap-4">
+          {/* Unboxed SVG Progress Ring */}
+          <div className="flex items-center gap-2.5">
+            <svg viewBox="0 0 38 38" className="w-8 h-8 -rotate-90 shrink-0" aria-hidden="true">
+              <circle
+                cx="19"
+                cy="19"
+                r={ringRadius}
+                fill="none"
+                stroke="rgba(255,255,255,0.1)"
+                strokeWidth="3"
+              />
+              <circle
+                cx="19"
+                cy="19"
+                r={ringRadius}
+                fill="none"
+                stroke="#38BDF8"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+                className="transition-[stroke-dashoffset] duration-300 ease-out"
+              />
+            </svg>
+            <div className="text-xs leading-tight">
+              <p className="font-mono font-semibold tabular-nums text-[#FAFAFA]">
+                {completedTasks.length}/{totalTasksCount}{' '}
+                <span className="text-[#71717A] font-normal">({taskCompletionPct}%)</span>
+              </p>
+              <p className="text-[11px] text-[#A1A1AA]">
+                {todayEvents.length} jadwal · {activeTasks.length} tugas aktif
+              </p>
+            </div>
+          </div>
+
           {isPreviewMode && (
-            <>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={onConnectGoogle}
-                className="text-[#FAFAFA] underline underline-offset-4 hover:text-[#E4E4E7] cursor-pointer font-sans"
-              >
-                Mode Preview (Hubungkan Google)
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={onConnectGoogle}
+              className="min-h-[38px] px-3 text-xs font-medium glass-input text-[#FAFAFA] hover:bg-white/[0.08] rounded-lg cursor-pointer"
+            >
+              Hubungkan Google
+            </button>
           )}
         </div>
       </div>
@@ -130,18 +184,18 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
       {/* Top Priority Card: Gemini Daily Briefing */}
       <section
         aria-label="Daily Briefing Gemini"
-        className="border border-[#27272A] bg-[#111113] rounded-lg p-5 space-y-4"
+        className="glass-surface-elevated rounded-2xl p-5 sm:p-6 space-y-4"
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#FAFAFA] shrink-0" />
+            <Sparkles className="w-4 h-4 text-sky-300 shrink-0" />
             <h2 className="text-sm font-semibold text-[#FAFAFA]">Daily Briefing Gemini</h2>
           </div>
           <button
             type="button"
             onClick={onRefreshBriefing}
             disabled={briefingLoading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#27272A] bg-[#09090B] text-[#E4E4E7] hover:bg-[#18181B] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium glass-input text-[#E4E4E7] hover:bg-white/[0.08] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${briefingLoading ? 'animate-spin' : ''}`} />
             <span>{briefingLoading ? 'Menyusun...' : briefing ? 'Perbarui' : 'Buat Briefing'}</span>
@@ -150,12 +204,12 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
 
         {briefingLoading && !briefing ? (
           <div className="space-y-2.5 animate-pulse">
-            <div className="h-5 w-3/4 bg-[#18181B] rounded" />
-            <div className="h-4 w-full bg-[#18181B] rounded" />
-            <div className="h-4 w-5/6 bg-[#18181B] rounded" />
+            <div className="h-5 w-3/4 bg-white/[0.08] rounded" />
+            <div className="h-4 w-full bg-white/[0.08] rounded" />
+            <div className="h-4 w-5/6 bg-white/[0.08] rounded" />
           </div>
         ) : briefingError ? (
-          <div className="text-xs text-red-400 border border-red-900/50 bg-red-950/20 rounded-md p-3 flex items-center justify-between gap-3">
+          <div className="text-xs text-red-400 border border-red-900/50 bg-red-950/20 rounded-lg p-3 flex items-center justify-between gap-3">
             <span>{briefingError}</span>
             <button
               type="button"
@@ -170,45 +224,71 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
             <p className="text-base font-medium text-[#FAFAFA] leading-snug">
               {briefing.focusHeadline}
             </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[#27272A]">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t glass-divider">
               <div>
-                <p className="text-xs font-medium text-[#A1A1AA] mb-2">Prioritas Utama</p>
-                <ul className="space-y-1.5 text-sm text-[#E4E4E7]">
+                <p className="text-xs font-medium text-[#A1A1AA] mb-2.5">Prioritas Utama</p>
+                <ul className="divide-y glass-divider text-sm text-[#E4E4E7]">
                   {briefing.topPriorities.map((item, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <span className="font-mono text-xs text-[#71717A] mt-0.5 tabular-nums">
-                        0{idx + 1}.
+                    <li
+                      key={idx}
+                      className="py-2.5 first:pt-0 last:pb-0 flex items-start gap-2.5"
+                    >
+                      <span className="font-mono text-xs text-sky-300 mt-0.5 tabular-nums">
+                        0{idx + 1}
                       </span>
-                      <span>{item}</span>
+                      <span className="text-xs sm:text-sm leading-snug">{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="space-y-3 text-xs text-[#A1A1AA] leading-relaxed">
+              <div className="md:border-l glass-divider md:pl-6 space-y-3 text-xs text-[#A1A1AA] leading-relaxed">
                 <div>
                   <span className="font-medium text-[#FAFAFA] block mb-0.5">Saran Jadwal</span>
                   <span>{briefing.scheduleAdvisory}</span>
                 </div>
                 <div>
-                  <span className="font-medium text-[#FAFAFA] block mb-0.5">Denyut Keuangan Bulan Ini</span>
+                  <span className="font-medium text-[#FAFAFA] block mb-0.5">Keuangan</span>
                   <span>{briefing.financePulse}</span>
                 </div>
                 <div>
-                  <span className="font-medium text-[#FAFAFA] block mb-0.5">Langkah Cepat (&lt;15 mnt)</span>
+                  <span className="font-medium text-[#FAFAFA] block mb-0.5">Langkah Cepat</span>
                   <span>{briefing.quickWin}</span>
                 </div>
               </div>
             </div>
           </div>
+        ) : !isAuthenticated ? (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-[#A1A1AA]">
+            <p>Masuk dengan Google untuk mengaktifkan Daily Briefing.</p>
+            <button
+              type="button"
+              onClick={onSignIn}
+              className="px-4 py-2 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Masuk Google
+            </button>
+          </div>
+        ) : !aiConsentAccepted ? (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#A1A1AA]">
+            <p>Ringkasan konteks workspace akan dikirim ke Gemini API.</p>
+            <button
+              type="button"
+              onClick={() => {
+                onAcceptAiConsent();
+                onRefreshBriefing();
+              }}
+              className="px-4 py-2 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Setuju &amp; Analisis
+            </button>
+          </div>
         ) : (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-[#A1A1AA]">
-            <p>
-              Ringkas fokus hari ini berdasarkan jadwal Calendar, tugas aktif, tenggat Classroom, email penting, dan pengeluaran bulan ini.
-            </p>
+            <p>Ringkasan jadwal, tugas, dan keuangan hari ini.</p>
             <button
               type="button"
               onClick={onRefreshBriefing}
-              className="px-4 py-2 text-xs font-medium bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
             >
               Analisis Hari Ini
             </button>
@@ -219,14 +299,14 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
       {/* Unified Quick Input Bar */}
       <form
         onSubmit={handleQuickSubmit}
-        className="border border-[#27272A] bg-[#111113] rounded-lg p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+        className="glass-surface rounded-2xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
       >
-        <div className="flex items-center p-0.5 bg-[#09090B] border border-[#27272A] rounded-md shrink-0">
+        <div className="flex items-center p-0.5 glass-input rounded-lg shrink-0">
           <button
             type="button"
             onClick={() => setInputMode('task')}
-            className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
-              inputMode === 'task' ? 'bg-[#FAFAFA] text-[#09090B]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              inputMode === 'task' ? 'bg-[#FAFAFA] text-[#090A0F]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
             }`}
           >
             Task
@@ -234,8 +314,8 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
           <button
             type="button"
             onClick={() => setInputMode('event')}
-            className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
-              inputMode === 'event' ? 'bg-[#FAFAFA] text-[#09090B]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              inputMode === 'event' ? 'bg-[#FAFAFA] text-[#090A0F]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
             }`}
           >
             Jadwal
@@ -251,7 +331,7 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
               ? 'Tambah tugas cepat ke Google Tasks...'
               : 'Tambah jadwal hari ini ke Google Calendar...'
           }
-          className="flex-1 min-h-[40px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
+          className="flex-1 min-h-[40px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
         />
 
         {inputMode === 'event' && (
@@ -261,7 +341,7 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
               value={startTime}
               onChange={(e) => setStartTime(e.target.value)}
               aria-label="Jam mulai"
-              className="min-h-[40px] px-2 bg-[#09090B] border border-[#27272A] rounded-md text-xs font-mono text-[#FAFAFA]"
+              className="min-h-[40px] px-2 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
             />
             <span className="text-xs text-[#71717A]">–</span>
             <input
@@ -269,7 +349,7 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
               value={endTime}
               onChange={(e) => setEndTime(e.target.value)}
               aria-label="Jam selesai"
-              className="min-h-[40px] px-2 bg-[#09090B] border border-[#27272A] rounded-md text-xs font-mono text-[#FAFAFA]"
+              className="min-h-[40px] px-2 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
             />
           </div>
         )}
@@ -277,7 +357,7 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
         <button
           type="submit"
           disabled={submitting || !quickTitle.trim()}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 text-xs font-medium bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>{submitting ? 'Menyimpan' : 'Tambah'}</span>
@@ -286,7 +366,7 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
 
       {/* Filter Bar */}
       <div className="flex items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 p-1 bg-[#111113] border border-[#27272A] rounded-md overflow-x-auto">
+        <div className="inline-flex items-center gap-1 p-1 glass-surface rounded-lg overflow-x-auto">
           {(
             [
               ['all', 'Semua'],
@@ -299,8 +379,8 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                filter === key ? 'bg-[#FAFAFA] text-[#09090B]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                filter === key ? 'bg-[#FAFAFA] text-[#090A0F]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
               }`}
             >
               {label}
@@ -313,7 +393,7 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
       {loadingGoogle ? (
         <div className="space-y-2">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-16 border border-[#27272A] bg-[#111113] rounded-lg animate-pulse" />
+            <div key={i} className="h-16 glass-surface rounded-xl animate-pulse" />
           ))}
         </div>
       ) : (
@@ -322,40 +402,38 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-xs font-medium text-[#A1A1AA]">
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Jadwal Hari Ini</span>
+                <span>Jadwal</span>
               </div>
               {todayEvents.length === 0 ? (
-                <div className="border border-[#27272A] bg-[#111113] rounded-lg p-5 text-sm text-[#71717A]">
-                  Belum ada jadwal untuk hari ini. Gunakan bilah input di atas untuk menambahkan event.
+                <div className="glass-surface rounded-2xl p-5 text-sm text-[#71717A]">
+                  Tidak ada jadwal hari ini.
                 </div>
               ) : (
-                <div className="border border-[#27272A] bg-[#111113] rounded-lg divide-y divide-[#27272A]">
+                <div className="glass-surface rounded-2xl divide-y glass-divider overflow-hidden">
                   {todayEvents.map((ev) => (
                     <div
                       key={ev.id}
-                      className="p-4 flex items-start justify-between gap-3 hover:bg-[#18181B]/60 transition-colors"
+                      className="p-4 flex items-start justify-between gap-3 glass-hover transition-colors"
                     >
-                      <div className="min-w-0 space-y-1">
-                        <p className="text-sm font-medium text-[#FAFAFA] truncate">{ev.summary}</p>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#A1A1AA] font-mono tabular-nums">
-                          <span>{formatTimeRange(ev.start, ev.end, ev.allDay)}</span>
-                          {ev.location && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="font-sans">{ev.location}</span>
-                            </>
+                      <div className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-4 min-w-0">
+                        <span className="sm:w-28 shrink-0 text-xs font-mono font-medium tabular-nums text-sky-300 sm:pt-0.5">
+                          {formatTimeRange(ev.start, ev.end, ev.allDay)}
+                        </span>
+                        <div className="min-w-0 space-y-1">
+                          <p className="text-sm font-medium text-[#FAFAFA] truncate">{ev.summary}</p>
+                          {(ev.location || ev.description) && (
+                            <p className="text-xs text-[#A1A1AA] line-clamp-1">
+                              {[ev.location, ev.description].filter(Boolean).join(' · ')}
+                            </p>
                           )}
                         </div>
-                        {ev.description && (
-                          <p className="text-xs text-[#71717A] line-clamp-1">{ev.description}</p>
-                        )}
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() => onRequestEditEvent(ev)}
                           aria-label={`Ubah ${ev.summary}`}
-                          className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-md transition-colors cursor-pointer"
+                          className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-lg transition-colors cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -363,7 +441,7 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
                           type="button"
                           onClick={() => onRequestDeleteEvent(ev)}
                           aria-label={`Hapus ${ev.summary}`}
-                          className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-red-400 rounded-md transition-colors cursor-pointer"
+                          className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-red-400 rounded-lg transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -379,7 +457,7 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-xs font-medium text-[#A1A1AA]">
                 <CheckSquare className="w-3.5 h-3.5" />
-                <span>{filter === 'completed' ? 'Tugas Selesai' : 'Daftar Tugas (Google Tasks)'}</span>
+                <span>{filter === 'completed' ? 'Tugas Selesai' : 'Tugas'}</span>
               </div>
               {(() => {
                 const list =
@@ -390,31 +468,29 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
                     : activeTasks;
                 if (list.length === 0) {
                   return (
-                    <div className="border border-[#27272A] bg-[#111113] rounded-lg p-5 text-sm text-[#71717A]">
-                      {filter === 'completed'
-                        ? 'Belum ada tugas yang selesai.'
-                        : 'Semua tugas sudah selesai atau daftar masih kosong.'}
+                    <div className="glass-surface rounded-2xl p-5 text-sm text-[#71717A]">
+                      {filter === 'completed' ? 'Belum ada tugas selesai.' : 'Semua tugas selesai.'}
                     </div>
                   );
                 }
                 return (
-                  <div className="border border-[#27272A] bg-[#111113] rounded-lg divide-y divide-[#27272A]">
+                  <div className="glass-surface rounded-2xl divide-y glass-divider overflow-hidden">
                     {list.map((task) => {
                       const done = task.status === 'completed';
                       return (
                         <div
                           key={task.id}
-                          className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#18181B]/60 transition-colors"
+                          className="px-4 py-3 flex items-center justify-between gap-3 glass-hover transition-colors"
                         >
                           <div className="flex items-start gap-3 min-w-0 flex-1">
                             <button
                               type="button"
                               onClick={() => onToggleTask(task)}
                               aria-label={done ? 'Tandai belum selesai' : 'Tandai selesai'}
-                              className={`mt-0.5 min-h-[24px] min-w-[24px] h-6 w-6 rounded border flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+                              className={`mt-0.5 min-h-[24px] min-w-[24px] h-6 w-6 rounded-md border flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
                                 done
-                                  ? 'bg-[#FAFAFA] border-[#FAFAFA] text-[#09090B]'
-                                  : 'border-[#3F3F46] hover:border-[#FAFAFA] text-transparent'
+                                  ? 'bg-[#FAFAFA] border-[#FAFAFA] text-[#090A0F]'
+                                  : 'border-white/25 hover:border-[#FAFAFA] text-transparent'
                               }`}
                             >
                               <Check className="w-3.5 h-3.5" />
@@ -449,7 +525,7 @@ export const TodayHubView: React.FC<TodayHubViewProps> = ({
                             type="button"
                             onClick={() => onRequestDeleteTask(task)}
                             aria-label={`Hapus ${task.title}`}
-                            className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-red-400 rounded-md transition-colors shrink-0 cursor-pointer"
+                            className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-red-400 rounded-lg transition-colors shrink-0 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

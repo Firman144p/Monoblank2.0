@@ -53,19 +53,19 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Ubah Jadwal Calendar"
     >
-      <div className="w-full max-w-md border border-[#27272A] bg-[#111113] rounded-lg p-5 space-y-4">
+      <div className="w-full max-w-md glass-modal rounded-xl p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-semibold text-[#FAFAFA]">Ubah Event Calendar</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] cursor-pointer"
+            className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -79,7 +79,7 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
               required
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              className="w-full min-h-[40px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm text-[#FAFAFA]"
+              className="w-full min-h-[40px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA]"
             />
           </div>
           <div className="grid grid-cols-3 gap-2">
@@ -89,7 +89,7 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full min-h-[40px] px-2 bg-[#09090B] border border-[#27272A] rounded-md text-xs font-mono text-[#FAFAFA]"
+                className="w-full min-h-[40px] px-2 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
               />
             </div>
             <div>
@@ -98,7 +98,7 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="w-full min-h-[40px] px-2 bg-[#09090B] border border-[#27272A] rounded-md text-xs font-mono text-[#FAFAFA]"
+                className="w-full min-h-[40px] px-2 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
               />
             </div>
             <div>
@@ -107,7 +107,7 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="w-full min-h-[40px] px-2 bg-[#09090B] border border-[#27272A] rounded-md text-xs font-mono text-[#FAFAFA]"
+                className="w-full min-h-[40px] px-2 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
               />
             </div>
           </div>
@@ -117,20 +117,20 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full p-2.5 bg-[#09090B] border border-[#27272A] rounded-md text-sm text-[#FAFAFA]"
+              className="w-full p-2.5 glass-input rounded-lg text-sm text-[#FAFAFA]"
             />
           </div>
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#27272A]">
+          <div className="flex justify-end gap-2 pt-2 border-t glass-divider">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs text-[#A1A1AA] border border-[#27272A] rounded-md cursor-pointer"
+              className="px-4 py-2 text-xs text-[#E4E4E7] glass-input hover:bg-white/[0.08] rounded-lg cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-xs font-medium bg-[#FAFAFA] text-[#09090B] rounded-md cursor-pointer"
+              className="px-4 py-2 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg cursor-pointer"
             >
               Lanjutkan
             </button>

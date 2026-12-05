@@ -18,8 +18,8 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       type="button"
       onClick={onClick}
       disabled={loading}
-      className={`gsi-material-button inline-flex items-center justify-center gap-2.5 bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] border border-[#27272A] rounded-md font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 ${
-        compact ? 'min-h-[40px] px-3 text-xs' : 'w-full min-h-[42px] px-4 text-sm'
+      className={`gsi-material-button inline-flex items-center justify-center gap-2.5 bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] border border-white/20 rounded-lg font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 ${
+        compact ? 'min-h-[38px] px-3 text-xs' : 'w-full min-h-[42px] px-4 text-sm'
       }`}
     >
       <span className="gsi-material-button-icon w-4 h-4 shrink-0" aria-hidden="true">

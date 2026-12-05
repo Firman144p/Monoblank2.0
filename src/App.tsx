@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { User } from 'firebase/auth';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   CalendarCheck2,
   FolderKanban,
@@ -11,6 +12,7 @@ import {
   PanelRightOpen,
   Plus,
   RefreshCw,
+  ShieldCheck,
   Sparkles,
   Wallet,
   X,
@@ -19,6 +21,7 @@ import { ConfirmModal } from './components/ConfirmModal';
 import { EditEventModal } from './components/EditEventModal';
 import { GeminiAssistantPanel } from './components/GeminiAssistantPanel';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
+import { LegalPrivacyModal, LegalTab } from './components/LegalPrivacyModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { QuickAddModal } from './components/QuickAddModal';
 import { SyncBadge } from './components/SyncBadge';
@@ -29,6 +32,7 @@ import { TodayHubView } from './components/views/TodayHubView';
 import { WorkspaceGoogleView } from './components/views/WorkspaceGoogleView';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import {
+  deleteCurrentFirebaseUser,
   getAccessToken,
   reauthorizeWorkspaceScopes,
   signInWithGoogle,
@@ -53,6 +57,8 @@ import {
 } from './services/googleWorkspace';
 import {
   classifySyncError,
+  clearUserLocalStorage,
+  deleteAllUserFirestoreData,
   enqueueOfflineMutation,
   executeFirestoreMutation,
   flushOfflineQueue,
@@ -102,6 +108,19 @@ interface PendingConfirmation {
   onConfirm: () => Promise<void>;
 }
 
+const MonoDeskMark: React.FC = () => (
+  <span
+    aria-hidden="true"
+    className="w-6 h-6 rounded-lg bg-gradient-to-br from-white/18 via-white/8 to-sky-400/20 border border-white/18 flex items-center justify-center shrink-0 shadow-inner"
+  >
+    <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none">
+      <rect x="2" y="2.5" width="5" height="11" rx="1.2" fill="#FAFAFA" />
+      <rect x="9" y="2.5" width="5" height="5" rx="1.2" fill="#7DD3FC" />
+      <rect x="9" y="9" width="5" height="4.5" rx="1.2" fill="#FAFAFA" fillOpacity="0.45" />
+    </svg>
+  </span>
+);
+
 export default function App() {
   const isOnline = useOnlineStatus();
 
@@ -112,6 +131,15 @@ export default function App() {
   const [mobileGeminiOpen, setMobileGeminiOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [legalOpen, setLegalOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState<LegalTab>('privacy');
+  const [aiConsentAccepted, setAiConsentAccepted] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('monodesk_ai_consent_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   // Auth & Sync State
   const [user, setUser] = useState<User | null>(null);
@@ -424,7 +452,47 @@ export default function App() {
     }
   };
 
+  const handleAcceptAiConsent = useCallback(() => {
+    setAiConsentAccepted(true);
+    try {
+      localStorage.setItem('monodesk_ai_consent_v1', 'true');
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, []);
+
+  const openLegalModal = useCallback((tab: LegalTab) => {
+    setLegalTab(tab);
+    setLegalOpen(true);
+  }, []);
+
+  const handleExportWorkspaceData = useCallback(() => {
+    const exportPayload = {
+      exportedAt: new Date().toISOString(),
+      service: 'MonoDesk',
+      account: user
+        ? { uid: user.uid, displayName: user.displayName || '', email: user.email || '' }
+        : { mode: 'preview' },
+      notes,
+      routines,
+      projects,
+      transactions,
+      categoryBudgets: budgets,
+    };
+    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `monodesk-export-${getTodayISO()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast('Data ruang kerja berhasil diekspor ke JSON.');
+  }, [user, notes, routines, projects, transactions, budgets, showToast]);
+
   const handleSignOut = async () => {
+    const previousUid = user?.uid;
     await signOutUser();
     const preview = getInitialPreviewWorkspaceData();
     setEvents(preview.events);
@@ -433,8 +501,41 @@ export default function App() {
     setAnnouncements(preview.announcements);
     setCourseWork(preview.courseWork);
     setEmails(preview.emails);
+    setBriefing(null);
+    setBriefingError(null);
+    setChatMessages([]);
+    setChatError(null);
+    setLastFailedChat(null);
+    setTargetEmailForDraft(null);
+    setSyncError(null);
     setIsPreviewMode(true);
-    showToast('Keluar dari akun.');
+    if (previousUid) {
+      clearUserLocalStorage(previousUid);
+    }
+    showToast('Keluar dari akun dan membersihkan sesi AI lokal.');
+  };
+
+  const handleDeleteAccountAndData = async () => {
+    if (!user) return;
+    const uid = user.uid;
+    await deleteAllUserFirestoreData(uid);
+    await deleteCurrentFirebaseUser();
+    const preview = getInitialPreviewWorkspaceData();
+    setEvents(preview.events);
+    setTasks(preview.tasks);
+    setCourses(preview.courses);
+    setAnnouncements(preview.announcements);
+    setCourseWork(preview.courseWork);
+    setEmails(preview.emails);
+    setBriefing(null);
+    setBriefingError(null);
+    setChatMessages([]);
+    setChatError(null);
+    setLastFailedChat(null);
+    setTargetEmailForDraft(null);
+    setSyncError(null);
+    setIsPreviewMode(true);
+    showToast('Akun dan seluruh data Anda telah dihapus permanen.');
   };
 
   // --- Workspace CRUD Handlers ---
@@ -943,14 +1044,19 @@ export default function App() {
     { id: 'finance', label: 'Keuangan IDR', shortLabel: 'Keuangan', icon: Wallet },
   ];
 
+  const activeNavItem = navItems.find((item) => item.id === section) ?? navItems[0];
+
   return (
-    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA] flex flex-col lg:flex-row">
+    <div className="min-h-screen text-[#FAFAFA] flex flex-col lg:flex-row">
       {/* DESKTOP LEFT SIDEBAR */}
-      <aside className="hidden lg:flex lg:w-[248px] lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 border-r border-[#27272A] bg-[#09090B] z-30">
-        <div className="px-5 py-4 border-b border-[#27272A] flex items-center justify-between">
-          <span className="text-base font-bold tracking-tight text-[#FAFAFA] whitespace-nowrap">
-            MonoDesk
-          </span>
+      <aside className="hidden lg:flex lg:w-[248px] lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 border-r glass-nav z-30">
+        <div className="px-4 py-4 border-b glass-divider flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <MonoDeskMark />
+            <span className="text-base font-bold tracking-tight text-[#FAFAFA] whitespace-nowrap">
+              MonoDesk
+            </span>
+          </div>
           <SyncBadge
             syncState={syncState}
             pendingCount={pendingCount}
@@ -964,7 +1070,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setQuickAddOpen(true)}
-            className="w-full min-h-[40px] px-3 inline-flex items-center justify-center gap-2 text-xs font-medium bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] rounded-md transition-colors cursor-pointer"
+            className="w-full min-h-[40px] px-3 inline-flex items-center justify-center gap-2 text-xs font-semibold bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] active:scale-[0.98] rounded-lg transition-all cursor-pointer shadow-sm"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Aksi Cepat</span>
@@ -980,50 +1086,50 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setSection(item.id)}
-                className={`w-full min-h-[40px] px-3 flex items-center gap-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                className={`w-full min-h-[40px] px-3 flex items-center gap-2.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-[#18181B] text-[#FAFAFA] border border-[#27272A]'
-                    : 'text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#111113]'
+                    ? 'bg-white/[0.09] text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                    : 'text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-white/[0.04]'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                <Icon className={`w-4 h-4 shrink-0 transition-colors ${active ? 'text-sky-300' : 'text-[#71717A]'}`} />
                 <span className="truncate">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        <div className="p-3 border-t border-[#27272A] space-y-2.5">
+        <div className="p-3.5 border-t glass-divider space-y-3">
           <PWAInstallButton />
 
           {user ? (
-            <div className="border border-[#27272A] bg-[#111113] rounded-md p-2.5 space-y-2">
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-[#FAFAFA] truncate">
-                  {user.displayName || 'Pengguna'}
-                </p>
-                <p className="text-[11px] text-[#71717A] truncate">{user.email}</p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                {isPreviewMode && (
-                  <button
-                    type="button"
-                    onClick={handleConnectGoogle}
-                    disabled={authLoading}
-                    className="flex-1 py-1.5 text-[11px] font-medium border border-[#27272A] bg-[#09090B] text-[#FAFAFA] hover:bg-[#18181B] rounded cursor-pointer"
-                  >
-                    Aktifkan Workspace
-                  </button>
-                )}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-[#FAFAFA] truncate">
+                    {user.displayName || 'Pengguna'}
+                  </p>
+                  <p className="text-[11px] text-[#71717A] truncate">{user.email}</p>
+                </div>
                 <button
                   type="button"
                   onClick={handleSignOut}
                   aria-label="Keluar"
-                  className="p-1.5 text-[#A1A1AA] hover:text-[#FAFAFA] border border-[#27272A] rounded cursor-pointer"
+                  className="p-1.5 text-[#A1A1AA] hover:text-[#FAFAFA] glass-input rounded-lg cursor-pointer shrink-0"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                 </button>
               </div>
+              {isPreviewMode && (
+                <button
+                  type="button"
+                  onClick={handleConnectGoogle}
+                  disabled={authLoading}
+                  className="w-full py-1.5 text-[11px] font-medium glass-input text-[#FAFAFA] hover:bg-white/[0.08] rounded-lg cursor-pointer"
+                >
+                  Aktifkan Workspace
+                </button>
+              )}
             </div>
           ) : (
             <GoogleSignInButton
@@ -1032,21 +1138,49 @@ export default function App() {
               label="Masuk Google"
             />
           )}
+
+          <div className="pt-1 flex items-center justify-between gap-2 text-[11px] text-[#71717A]">
+            <button
+              type="button"
+              onClick={() => openLegalModal('privacy')}
+              className="hover:text-[#FAFAFA] transition-colors cursor-pointer"
+            >
+              Privasi
+            </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => openLegalModal('terms')}
+              className="hover:text-[#FAFAFA] transition-colors cursor-pointer"
+            >
+              Ketentuan
+            </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => openLegalModal('data')}
+              className="inline-flex items-center gap-1 hover:text-[#FAFAFA] transition-colors cursor-pointer"
+            >
+              <ShieldCheck className="w-3 h-3" />
+              <span>Data</span>
+            </button>
+          </div>
         </div>
       </aside>
 
       {/* MOBILE COMPACT TOP BAR WITH HAMBURGER MENU */}
-      <header className="lg:hidden sticky top-0 z-30 h-[52px] px-3 border-b border-[#27272A] bg-[#09090B]/95 backdrop-blur-md flex items-center justify-between gap-2">
+      <header className="lg:hidden sticky top-0 z-30 h-[54px] px-3 border-b glass-nav flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
             aria-label="Buka menu navigasi"
             aria-expanded={mobileNavOpen}
-            className="min-h-[38px] min-w-[38px] flex items-center justify-center border border-[#27272A] bg-[#111113] text-[#FAFAFA] hover:bg-[#18181B] rounded-md cursor-pointer shrink-0"
+            className="min-h-[38px] min-w-[38px] flex items-center justify-center glass-input text-[#FAFAFA] hover:bg-white/[0.08] rounded-lg cursor-pointer shrink-0"
           >
             <Menu className="w-4 h-4" />
           </button>
+          <MonoDeskMark />
           <span className="text-base font-bold tracking-tight text-[#FAFAFA] whitespace-nowrap">
             MonoDesk
           </span>
@@ -1065,9 +1199,9 @@ export default function App() {
             type="button"
             onClick={() => setMobileGeminiOpen(true)}
             aria-label="Buka Asisten Gemini"
-            className="min-h-[38px] px-2.5 inline-flex items-center gap-1.5 border border-[#27272A] bg-[#111113] text-xs font-medium text-[#FAFAFA] rounded-md cursor-pointer"
+            className="min-h-[38px] px-2.5 inline-flex items-center gap-1.5 glass-input text-xs font-medium text-[#FAFAFA] hover:bg-white/[0.08] rounded-lg cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5 text-sky-300" />
             <span>Gemini</span>
           </button>
           {user ? (
@@ -1075,7 +1209,7 @@ export default function App() {
               type="button"
               onClick={handleSignOut}
               aria-label="Keluar akun"
-              className="min-h-[38px] min-w-[38px] flex items-center justify-center border border-[#27272A] bg-[#111113] text-[#A1A1AA] rounded-md cursor-pointer"
+              className="min-h-[38px] min-w-[38px] flex items-center justify-center glass-input text-[#A1A1AA] hover:text-[#FAFAFA] rounded-lg cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
             </button>
@@ -1094,12 +1228,13 @@ export default function App() {
           aria-label="Menu Navigasi MonoDesk"
         >
           <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-black/65 backdrop-blur-sm"
             onClick={() => setMobileNavOpen(false)}
           />
-          <aside className="relative z-10 w-[272px] max-w-[82vw] h-full bg-[#09090B] border-r border-[#27272A] flex flex-col shadow-2xl">
-            <div className="px-4 py-3.5 border-b border-[#27272A] flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
+          <aside className="relative z-10 w-[276px] max-w-[82vw] h-full glass-modal border-r border-white/12 flex flex-col">
+            <div className="px-4 py-3.5 border-b glass-divider flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <MonoDeskMark />
                 <span className="text-base font-bold tracking-tight text-[#FAFAFA]">MonoDesk</span>
                 <SyncBadge
                   syncState={syncState}
@@ -1113,7 +1248,7 @@ export default function App() {
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
                 aria-label="Tutup menu"
-                className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-md cursor-pointer"
+                className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1126,7 +1261,7 @@ export default function App() {
                   setMobileNavOpen(false);
                   setQuickAddOpen(true);
                 }}
-                className="w-full min-h-[42px] px-3 inline-flex items-center justify-center gap-2 text-xs font-medium bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] rounded-md transition-colors cursor-pointer"
+                className="w-full min-h-[42px] px-3 inline-flex items-center justify-center gap-2 text-xs font-semibold bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] active:scale-[0.98] rounded-lg transition-all cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Aksi Cepat</span>
@@ -1145,44 +1280,31 @@ export default function App() {
                       setSection(item.id);
                       setMobileNavOpen(false);
                     }}
-                    className={`w-full min-h-[44px] px-3 flex items-center gap-3 text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`w-full min-h-[44px] px-3 flex items-center gap-3 text-sm font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                       active
-                        ? 'bg-[#18181B] text-[#FAFAFA] border border-[#27272A]'
-                        : 'text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#111113]'
+                        ? 'bg-white/[0.09] text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                        : 'text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-white/[0.04]'
                     }`}
                   >
-                    <Icon className="w-4 h-4 shrink-0" />
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-sky-300' : 'text-[#71717A]'}`} />
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
               })}
             </nav>
 
-            <div className="p-3 pb-16 border-t border-[#27272A] space-y-2.5">
+            <div className="p-3.5 pb-16 border-t glass-divider space-y-3">
               <PWAInstallButton />
 
               {user ? (
-                <div className="border border-[#27272A] bg-[#111113] rounded-md p-2.5 space-y-2">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-[#FAFAFA] truncate">
-                      {user.displayName || 'Pengguna'}
-                    </p>
-                    <p className="text-[11px] text-[#71717A] truncate">{user.email}</p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {isPreviewMode && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMobileNavOpen(false);
-                          void handleConnectGoogle();
-                        }}
-                        disabled={authLoading}
-                        className="flex-1 py-1.5 text-[11px] font-medium border border-[#27272A] bg-[#09090B] text-[#FAFAFA] hover:bg-[#18181B] rounded cursor-pointer"
-                      >
-                        Aktifkan Workspace
-                      </button>
-                    )}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-[#FAFAFA] truncate">
+                        {user.displayName || 'Pengguna'}
+                      </p>
+                      <p className="text-[11px] text-[#71717A] truncate">{user.email}</p>
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
@@ -1190,11 +1312,24 @@ export default function App() {
                         void handleSignOut();
                       }}
                       aria-label="Keluar"
-                      className="p-1.5 text-[#A1A1AA] hover:text-[#FAFAFA] border border-[#27272A] rounded cursor-pointer"
+                      className="p-1.5 text-[#A1A1AA] hover:text-[#FAFAFA] glass-input rounded-lg cursor-pointer shrink-0"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                     </button>
                   </div>
+                  {isPreviewMode && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileNavOpen(false);
+                        void handleConnectGoogle();
+                      }}
+                      disabled={authLoading}
+                      className="w-full py-1.5 text-[11px] font-medium glass-input text-[#FAFAFA] hover:bg-white/[0.08] rounded-lg cursor-pointer"
+                    >
+                      Aktifkan Workspace
+                    </button>
+                  )}
                 </div>
               ) : (
                 <GoogleSignInButton
@@ -1206,6 +1341,42 @@ export default function App() {
                   label="Masuk Google"
                 />
               )}
+
+              <div className="pt-1 flex items-center justify-between gap-2 text-[11px] text-[#71717A]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    openLegalModal('privacy');
+                  }}
+                  className="hover:text-[#FAFAFA] transition-colors cursor-pointer"
+                >
+                  Privasi
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    openLegalModal('terms');
+                  }}
+                  className="hover:text-[#FAFAFA] transition-colors cursor-pointer"
+                >
+                  Ketentuan
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    openLegalModal('data');
+                  }}
+                  className="inline-flex items-center gap-1 hover:text-[#FAFAFA] transition-colors cursor-pointer"
+                >
+                  <ShieldCheck className="w-3 h-3" />
+                  <span>Data</span>
+                </button>
+              </div>
             </div>
           </aside>
         </div>
@@ -1217,19 +1388,19 @@ export default function App() {
           desktopGeminiOpen ? 'lg:pr-[380px]' : ''
         }`}
       >
-        {/* Desktop Top Utility Bar for Gemini Drawer Toggle */}
-        <div className="hidden lg:flex items-center justify-between px-8 py-3 border-b border-[#27272A] bg-[#09090B]">
-          <span className="text-xs text-[#71717A]">
-            {user
-              ? `Tersinkron ke akun ${user.email}`
-              : 'Preview Mode · Masuk dengan Google untuk sinkronisasi lintas perangkat'}
-          </span>
-          <div className="flex items-center gap-2">
+        {/* Desktop Top Utility Bar */}
+        <div className="hidden lg:flex sticky top-0 z-20 h-[52px] items-center justify-between gap-8 px-8 border-b glass-nav">
+          <div className="flex items-center gap-2 text-xs min-w-0">
+            <span className="text-[#71717A]">MonoDesk</span>
+            <span className="text-[#52525B]" aria-hidden="true">/</span>
+            <span className="font-medium text-[#E4E4E7] truncate">{activeNavItem.label}</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
             {pendingCount > 0 && isOnline && user && (
               <button
                 type="button"
                 onClick={() => void runQueueFlush()}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[#27272A] rounded-md text-[#FAFAFA] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs glass-input rounded-lg text-[#FAFAFA] hover:bg-white/[0.08] cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
                 <span>Sinkronkan ({pendingCount})</span>
@@ -1238,16 +1409,16 @@ export default function App() {
             <button
               type="button"
               onClick={() => setDesktopGeminiOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#27272A] bg-[#111113] hover:bg-[#18181B] rounded-md text-[#FAFAFA] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium glass-input hover:bg-white/[0.08] rounded-lg text-[#FAFAFA] cursor-pointer"
             >
               {desktopGeminiOpen ? (
                 <>
-                  <PanelRightClose className="w-3.5 h-3.5" />
+                  <PanelRightClose className="w-3.5 h-3.5 text-sky-300" />
                   <span>Tutup Gemini</span>
                 </>
               ) : (
                 <>
-                  <PanelRightOpen className="w-3.5 h-3.5" />
+                  <PanelRightOpen className="w-3.5 h-3.5 text-sky-300" />
                   <span>Asisten Gemini</span>
                 </>
               )}
@@ -1256,97 +1427,115 @@ export default function App() {
         </div>
 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-12">
-          {section === 'today' && (
-            <TodayHubView
-              events={events}
-              tasks={tasks}
-              isPreviewMode={isPreviewMode}
-              loadingGoogle={loadingGoogle}
-              briefing={briefing}
-              briefingLoading={briefingLoading}
-              briefingError={briefingError}
-              onRefreshBriefing={() => void handleRefreshBriefing()}
-              onQuickAddTask={(title) => handleAddTask({ title, due: getTodayISO() })}
-              onQuickAddEvent={(summary, startTime, endTime) =>
-                handleAddEvent({ summary, date: getTodayISO(), startTime, endTime })
-              }
-              onToggleTask={handleToggleTask}
-              onRequestDeleteTask={handleRequestDeleteTask}
-              onRequestEditEvent={setEditingEvent}
-              onRequestDeleteEvent={handleRequestDeleteEvent}
-              onConnectGoogle={handleConnectGoogle}
-            />
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={section}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {section === 'today' && (
+                <TodayHubView
+                  isAuthenticated={Boolean(user)}
+                  aiConsentAccepted={aiConsentAccepted}
+                  onAcceptAiConsent={handleAcceptAiConsent}
+                  onSignIn={() => void handleSignIn()}
+                  events={events}
+                  tasks={tasks}
+                  isPreviewMode={isPreviewMode}
+                  loadingGoogle={loadingGoogle}
+                  briefing={briefing}
+                  briefingLoading={briefingLoading}
+                  briefingError={briefingError}
+                  onRefreshBriefing={() => void handleRefreshBriefing()}
+                  onQuickAddTask={(title) => handleAddTask({ title, due: getTodayISO() })}
+                  onQuickAddEvent={(summary, startTime, endTime) =>
+                    handleAddEvent({ summary, date: getTodayISO(), startTime, endTime })
+                  }
+                  onToggleTask={handleToggleTask}
+                  onRequestDeleteTask={handleRequestDeleteTask}
+                  onRequestEditEvent={setEditingEvent}
+                  onRequestDeleteEvent={handleRequestDeleteEvent}
+                  onConnectGoogle={handleConnectGoogle}
+                />
+              )}
 
-          {section === 'google' && (
-            <WorkspaceGoogleView
-              activeTab={googleTab}
-              onTabChange={setGoogleTab}
-              isPreviewMode={isPreviewMode}
-              loading={loadingGoogle}
-              warnings={googleWarnings}
-              events={events}
-              tasks={tasks}
-              courses={courses}
-              announcements={announcements}
-              courseWork={courseWork}
-              emails={emails}
-              onRefresh={() => void loadGoogleData(getAccessToken())}
-              onConnectGoogle={handleConnectGoogle}
-              onAddEvent={handleAddEvent}
-              onRequestEditEvent={setEditingEvent}
-              onRequestDeleteEvent={handleRequestDeleteEvent}
-              onAddTask={handleAddTask}
-              onToggleTask={handleToggleTask}
-              onRequestDeleteTask={handleRequestDeleteTask}
-              onConvertCourseWorkToTask={handleConvertCourseWorkToTask}
-              onRequestSaveGmailDraft={handleRequestSaveGmailDraft}
-              onAskGeminiEmailDraft={(msg) => {
-                setTargetEmailForDraft(msg);
-                setDesktopGeminiOpen(true);
-                setMobileGeminiOpen(true);
-              }}
-            />
-          )}
+              {section === 'google' && (
+                <WorkspaceGoogleView
+                  activeTab={googleTab}
+                  onTabChange={setGoogleTab}
+                  isPreviewMode={isPreviewMode}
+                  loading={loadingGoogle}
+                  warnings={googleWarnings}
+                  events={events}
+                  tasks={tasks}
+                  courses={courses}
+                  announcements={announcements}
+                  courseWork={courseWork}
+                  emails={emails}
+                  onRefresh={() => void loadGoogleData(getAccessToken())}
+                  onConnectGoogle={handleConnectGoogle}
+                  onAddEvent={handleAddEvent}
+                  onRequestEditEvent={setEditingEvent}
+                  onRequestDeleteEvent={handleRequestDeleteEvent}
+                  onAddTask={handleAddTask}
+                  onToggleTask={handleToggleTask}
+                  onRequestDeleteTask={handleRequestDeleteTask}
+                  onConvertCourseWorkToTask={handleConvertCourseWorkToTask}
+                  onRequestSaveGmailDraft={handleRequestSaveGmailDraft}
+                  onAskGeminiEmailDraft={(msg) => {
+                    setTargetEmailForDraft(msg);
+                    setDesktopGeminiOpen(true);
+                    setMobileGeminiOpen(true);
+                  }}
+                />
+              )}
 
-          {section === 'notes' && (
-            <ScratchpadRoutinesView
-              notes={notes}
-              routines={routines}
-              onCreateNote={handleCreateNote}
-              onUpdateNote={handleUpdateNote}
-              onRequestDeleteNote={handleDeleteNote}
-              onCreateRoutine={handleCreateRoutine}
-              onToggleRoutineToday={handleToggleRoutineToday}
-              onRequestDeleteRoutine={handleDeleteRoutine}
-            />
-          )}
+              {section === 'notes' && (
+                <ScratchpadRoutinesView
+                  notes={notes}
+                  routines={routines}
+                  onCreateNote={handleCreateNote}
+                  onUpdateNote={handleUpdateNote}
+                  onRequestDeleteNote={handleDeleteNote}
+                  onCreateRoutine={handleCreateRoutine}
+                  onToggleRoutineToday={handleToggleRoutineToday}
+                  onRequestDeleteRoutine={handleDeleteRoutine}
+                />
+              )}
 
-          {section === 'projects' && (
-            <ProjectBoardView
-              projects={projects}
-              onCreateProject={handleCreateProject}
-              onMoveProjectStatus={handleMoveProjectStatus}
-              onRequestDeleteProject={handleDeleteProject}
-            />
-          )}
+              {section === 'projects' && (
+                <ProjectBoardView
+                  projects={projects}
+                  onCreateProject={handleCreateProject}
+                  onMoveProjectStatus={handleMoveProjectStatus}
+                  onRequestDeleteProject={handleDeleteProject}
+                />
+              )}
 
-          {section === 'finance' && (
-            <FinanceTrackerView
-              transactions={transactions}
-              budgets={budgets}
-              onCreateTransaction={handleCreateTransaction}
-              onRequestDeleteTransaction={handleDeleteTransaction}
-              onUpsertCategoryBudget={handleUpsertCategoryBudget}
-            />
-          )}
+              {section === 'finance' && (
+                <FinanceTrackerView
+                  transactions={transactions}
+                  budgets={budgets}
+                  onCreateTransaction={handleCreateTransaction}
+                  onRequestDeleteTransaction={handleDeleteTransaction}
+                  onUpsertCategoryBudget={handleUpsertCategoryBudget}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </main>
 
       {/* DESKTOP RIGHT GEMINI DRAWER */}
       {desktopGeminiOpen && (
-        <aside className="hidden lg:block lg:w-[380px] lg:fixed lg:inset-y-0 lg:right-0 border-l border-[#27272A] bg-[#09090B] z-30">
+        <aside className="hidden lg:block lg:w-[380px] lg:fixed lg:inset-y-0 lg:right-0 border-l glass-nav z-30">
           <GeminiAssistantPanel
+            isAuthenticated={Boolean(user)}
+            aiConsentAccepted={aiConsentAccepted}
+            onAcceptAiConsent={handleAcceptAiConsent}
+            onSignIn={() => void handleSignIn()}
             context={geminiContext}
             briefing={briefing}
             briefingLoading={briefingLoading}
@@ -1372,9 +1561,16 @@ export default function App() {
 
       {/* MOBILE GEMINI SHEET (KEPT CLEAR OF BOTTOM-RIGHT HOSTING WATERMARK) */}
       {mobileGeminiOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-black/75 flex flex-col justify-end p-2 pb-16">
-          <div className="h-[80dvh] w-full bg-[#09090B] border border-[#27272A] rounded-xl overflow-hidden flex flex-col shadow-2xl">
+        <div className="lg:hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex flex-col justify-end p-2 pb-16">
+          <div className="h-[80dvh] w-full glass-modal rounded-2xl overflow-hidden flex flex-col">
             <GeminiAssistantPanel
+              isAuthenticated={Boolean(user)}
+              aiConsentAccepted={aiConsentAccepted}
+              onAcceptAiConsent={handleAcceptAiConsent}
+              onSignIn={() => {
+                setMobileGeminiOpen(false);
+                void handleSignIn();
+              }}
               context={geminiContext}
               briefing={briefing}
               briefingLoading={briefingLoading}
@@ -1405,7 +1601,7 @@ export default function App() {
         type="button"
         onClick={() => setQuickAddOpen(true)}
         aria-label="Aksi Cepat"
-        className="lg:hidden fixed right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+4.25rem)] z-40 h-12 w-12 rounded-full bg-[#FAFAFA] text-[#09090B] border border-[#27272A] shadow-xl flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+        className="lg:hidden fixed right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+4.25rem)] z-40 h-12 w-12 rounded-full bg-[#FAFAFA]/95 backdrop-blur-md text-[#090A0F] border border-white/30 shadow-2xl flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
       >
         <Plus className="w-5 h-5" />
       </button>
@@ -1490,11 +1686,22 @@ export default function App() {
         }}
       />
 
+      {/* LEGAL, PRIVACY & ACCOUNT DATA MODAL */}
+      <LegalPrivacyModal
+        open={legalOpen}
+        initialTab={legalTab}
+        isAuthenticated={Boolean(user)}
+        userEmail={user?.email}
+        onClose={() => setLegalOpen(false)}
+        onExportData={handleExportWorkspaceData}
+        onDeleteAccountAndData={handleDeleteAccountAndData}
+      />
+
       {/* TOAST FEEDBACK */}
       {toast && (
         <div
           role="status"
-          className="fixed top-16 lg:top-auto lg:bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-[min(92vw,32rem)] px-4 py-2.5 bg-[#18181B] border border-[#27272A] text-[#FAFAFA] text-xs rounded-md shadow-lg text-center leading-relaxed"
+          className="fixed top-16 lg:top-auto lg:bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-[min(92vw,32rem)] px-4 py-2.5 glass-modal text-[#FAFAFA] text-xs rounded-xl text-center leading-relaxed"
         >
           {toast}
         </div>

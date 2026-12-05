@@ -118,14 +118,14 @@ export const SyncBadge: React.FC<SyncBadgeProps> = ({
           ) : (
             <Cloud className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           )}
-          <span>{hasError ? 'Sync Warning' : isAuthenticated ? 'Synced' : 'Synced (Lokal)'}</span>
+          <span>{hasError ? 'Sync Warning' : isAuthenticated ? 'Synced' : 'Lokal'}</span>
         </button>
       )}
 
       {tooltipOpen && (hasError || syncState === 'offline') && (
         <div
           role="tooltip"
-          className="absolute top-full left-0 mt-2 w-64 max-w-[calc(100vw-2rem)] p-3 rounded-lg border border-[#27272A] bg-[#111113] shadow-xl z-50 text-left space-y-2"
+          className="absolute top-full left-0 mt-2 w-64 max-w-[calc(100vw-2rem)] p-3 rounded-xl glass-modal z-50 text-left space-y-2"
         >
           <div className="flex items-start justify-between gap-2">
             <span className="text-[11px] font-mono font-semibold text-red-400">
@@ -163,7 +163,7 @@ export const SyncBadge: React.FC<SyncBadgeProps> = ({
                 setTooltipOpen(false);
                 onRetrySync();
               }}
-              className="w-full mt-1 py-1.5 px-2.5 inline-flex items-center justify-center gap-1.5 text-[11px] font-medium bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] rounded cursor-pointer"
+              className="w-full mt-1 py-1.5 px-2.5 inline-flex items-center justify-center gap-1.5 text-[11px] font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-md cursor-pointer"
             >
               <RefreshCw className="w-3 h-3" />
               <span>Coba Sinkronkan</span>

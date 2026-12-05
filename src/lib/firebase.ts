@@ -3,13 +3,13 @@ import {
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithPopup,
   signInWithPopup,
   signOut,
   User,
 } from 'firebase/auth';
 import {
-  doc,
-  getDocFromServer,
+  clearIndexedDbPersistence,
   getFirestore,
   initializeFirestore,
   persistentLocalCache,
@@ -124,25 +124,47 @@ export async function reauthorizeWorkspaceScopes(): Promise<{ user: User; access
   }
 }
 
+export async function getFirebaseIdToken(): Promise<string | null> {
+  if (!auth.currentUser) return null;
+  try {
+    return await auth.currentUser.getIdToken();
+  } catch {
+    return null;
+  }
+}
+
 export async function signOutUser(): Promise<void> {
   cachedAccessToken = null;
   await signOut(auth);
 }
 
-// Connection validation check on boot
-async function testConnection(): Promise<void> {
+export async function deleteCurrentFirebaseUser(): Promise<void> {
+  const current = auth.currentUser;
+  if (!current) {
+    throw new Error('Tidak ada sesi akun aktif.');
+  }
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+    await current.delete();
+  } catch (err) {
+    const code =
+      err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code) : '';
+    if (code === 'auth/requires-recent-login') {
+      await reauthenticateWithPopup(current, googleProvider);
+      await current.delete();
+    } else {
+      throw formatAuthError(err);
+    }
+  } finally {
+    cachedAccessToken = null;
+    try {
+      await clearIndexedDbPersistence(db);
+    } catch {
+      // IndexedDB clear may fail while active listeners exist; safe to ignore
     }
   }
 }
 
-void testConnection();
-
-// Structured Firestore Error Handling
+// Structured Firestore Error Handling (without exposing user email/UID in UI errors)
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',
@@ -156,17 +178,6 @@ export interface FirestoreErrorInfo {
   error: string;
   operationType: OperationType;
   path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-    tenantId?: string | null;
-    providerInfo?: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
-  };
 }
 
 export function handleFirestoreError(
@@ -176,21 +187,11 @@ export function handleFirestoreError(
 ): never {
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
-    },
     operationType,
     path,
   };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  if (import.meta.env.DEV) {
+    console.error('Firestore Error:', errInfo.operationType, errInfo.path);
+  }
   throw new Error(JSON.stringify(errInfo));
 }

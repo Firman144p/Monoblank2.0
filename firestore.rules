@@ -58,7 +58,10 @@ service cloud.firestore {
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.cadence is string && data.cadence == 'daily'
         && data.completedDates is list && data.completedDates.size() <= 90
-        && (data.completedDates.size() == 0 || (data.completedDates[0] is string && data.completedDates[0].size() == 10))
+        && (data.completedDates.size() == 0 || (
+          data.completedDates[0] is string && data.completedDates[0].size() == 10 &&
+          data.completedDates[data.completedDates.size() - 1] is string && data.completedDates[data.completedDates.size() - 1].size() == 10
+        ))
         && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
         && data.createdAt is timestamp
         && data.updatedAt is timestamp && data.updatedAt == request.time;
@@ -112,7 +115,7 @@ service cloud.firestore {
         && isValidUserProfile(incoming(), userId)
         && incoming().uid == existing().uid
         && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
-      allow delete: if false;
+      allow delete: if isValidId(userId) && isOwner(userId);
 
       // --- Scratchpad Notes ---
       match /notes/{noteId} {

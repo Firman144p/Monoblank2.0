@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Edit3, Plus, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowDownLeft, ArrowUpRight, Edit3, Plus, Trash2 } from 'lucide-react';
 import {
   CategoryBudget,
   FinanceTransaction,
@@ -13,6 +13,18 @@ import {
   getCurrentMonthISO,
   getTodayISO,
 } from '../../utils/formatters';
+import { AccountAmounts, SplitterAccountId } from '../../utils/moneySplitter';
+import {
+  addAccountDeposit,
+  applySplitToMonthSavings,
+  loadSavingsTargetsState,
+  saveSavingsTargetsState,
+  SavingsTargetsState,
+  setAccountSavedAmount,
+  updateAccountTarget,
+} from '../../utils/savingsTargets';
+import { MoneySplitterCard } from '../MoneySplitterCard';
+import { SavingsTargetsCard } from '../SavingsTargetsCard';
 
 interface FinanceTrackerViewProps {
   transactions: FinanceTransaction[];
@@ -50,6 +62,31 @@ export const FinanceTrackerView: React.FC<FinanceTrackerViewProps> = ({
   // Budget edit inline state
   const [editingCat, setEditingCat] = useState<string | null>(null);
   const [limitInput, setLimitInput] = useState('');
+
+  // Monthly Savings Targets per Account (DANA, Livin', SeaBank)
+  const [savingsState, setSavingsState] = useState<SavingsTargetsState>(() =>
+    loadSavingsTargetsState()
+  );
+
+  useEffect(() => {
+    saveSavingsTargetsState(savingsState);
+  }, [savingsState]);
+
+  const handleUpdateAccountTarget = (accountId: SplitterAccountId, targetAmount: number) => {
+    setSavingsState((prev) => updateAccountTarget(prev, accountId, targetAmount));
+  };
+
+  const handleAddAccountDeposit = (accountId: SplitterAccountId, depositAmount: number) => {
+    setSavingsState((prev) => addAccountDeposit(prev, selectedMonth, accountId, depositAmount));
+  };
+
+  const handleSetAccountSaved = (accountId: SplitterAccountId, savedAmount: number) => {
+    setSavingsState((prev) => setAccountSavedAmount(prev, selectedMonth, accountId, savedAmount));
+  };
+
+  const handleRecordSplitToSavings = (amounts: AccountAmounts) => {
+    setSavingsState((prev) => applySplitToMonthSavings(prev, selectedMonth, amounts));
+  };
 
   const monthTransactions = useMemo(
     () => transactions.filter((t) => t.date.startsWith(selectedMonth)),
@@ -137,50 +174,66 @@ export const FinanceTrackerView: React.FC<FinanceTrackerViewProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3 pb-4 border-b border-[#27272A]">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#FAFAFA]">
-            Quick Finance Tracker
-          </h1>
-          <p className="text-xs text-[#A1A1AA] mt-1">
-            Pencatatan cepat Rupiah (IDR) & batas pengeluaran per kategori
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor="finance-month" className="text-xs text-[#A1A1AA]">
-            Bulan:
-          </label>
-          <input
-            id="finance-month"
-            type="month"
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
-            className="min-h-[36px] px-2.5 bg-[#111113] border border-[#27272A] rounded-md text-xs font-mono text-[#FAFAFA]"
-          />
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b glass-divider">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#FAFAFA]">
+          Keuangan
+        </h1>
+        <input
+          id="finance-month"
+          aria-label="Pilih bulan"
+          type="month"
+          value={selectedMonth}
+          onChange={(e) => setSelectedMonth(e.target.value)}
+          className="min-h-[38px] px-3 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
+        />
       </div>
 
-      {/* Month Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="border border-[#27272A] bg-[#111113] rounded-lg p-4">
-          <p className="text-xs text-[#A1A1AA]">Pemasukan Bulan Ini</p>
-          <p className="text-xl font-semibold font-mono tabular-nums text-[#FAFAFA] mt-1">
+      {/* Unified Month Summary Strip */}
+      <div className="glass-surface rounded-2xl grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x glass-divider overflow-hidden">
+        <div className="p-5 sm:p-6 space-y-1.5">
+          <p className="text-xs text-[#A1A1AA]">Pemasukan</p>
+          <p className="text-2xl font-semibold font-mono tabular-nums text-[#FAFAFA] tracking-tight">
             {formatIDR(summary.income)}
           </p>
         </div>
-        <div className="border border-[#27272A] bg-[#111113] rounded-lg p-4">
-          <p className="text-xs text-[#A1A1AA]">Pengeluaran Bulan Ini</p>
-          <p className="text-xl font-semibold font-mono tabular-nums text-[#FAFAFA] mt-1">
+
+        <div className="p-5 sm:p-6 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-[#A1A1AA]">Pengeluaran</p>
+            {summary.income > 0 && (
+              <span className="text-[11px] font-mono tabular-nums text-[#71717A]">
+                {Math.round((summary.expense / summary.income) * 100)}%
+              </span>
+            )}
+          </div>
+          <p className="text-2xl font-semibold font-mono tabular-nums text-[#FAFAFA] tracking-tight">
             {formatIDR(summary.expense)}
           </p>
+          {summary.income > 0 && (
+            <div className="h-1 w-full bg-white/[0.06] rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-[width] duration-300 ease-out ${
+                  summary.expense > summary.income
+                    ? 'bg-red-400'
+                    : summary.expense / summary.income >= 0.8
+                    ? 'bg-amber-300'
+                    : 'bg-sky-400'
+                }`}
+                style={{
+                  width: `${Math.min(100, Math.round((summary.expense / summary.income) * 100))}%`,
+                }}
+              />
+            </div>
+          )}
         </div>
-        <div className="border border-[#27272A] bg-[#111113] rounded-lg p-4">
+
+        <div className="p-5 sm:p-6 space-y-1.5">
           <p className="text-xs text-[#A1A1AA]">
-            {summary.totalBudgetLimit > 0 ? 'Sisa Batas Anggaran' : 'Selisih Bersih'}
+            {summary.totalBudgetLimit > 0 ? 'Sisa Anggaran' : 'Selisih'}
           </p>
           <p
-            className={`text-xl font-semibold font-mono tabular-nums mt-1 ${
-              summary.remainingBudget < 0 ? 'text-red-400' : 'text-[#FAFAFA]'
+            className={`text-2xl font-semibold font-mono tabular-nums tracking-tight ${
+              summary.remainingBudget < 0 ? 'text-red-400' : 'text-emerald-300'
             }`}
           >
             {formatIDR(summary.remainingBudget)}
@@ -188,22 +241,34 @@ export const FinanceTrackerView: React.FC<FinanceTrackerViewProps> = ({
         </div>
       </div>
 
+      {/* Money Extractor / Splitter to 3 Accounts (DANA, Livin', SeaBank) */}
+      <MoneySplitterCard onRecordSplitToSavings={handleRecordSplitToSavings} />
+
+      {/* Monthly Savings Targets per Account (DANA, Livin', SeaBank) */}
+      <SavingsTargetsCard
+        selectedMonth={selectedMonth}
+        state={savingsState}
+        onUpdateTarget={handleUpdateAccountTarget}
+        onAddDeposit={handleAddAccountDeposit}
+        onSetSavedAmount={handleSetAccountSaved}
+      />
+
       {/* Quick Entry Form */}
       <form
         onSubmit={handleSubmit}
-        className="border border-[#27272A] bg-[#111113] rounded-lg p-4 space-y-3"
+        className="glass-surface rounded-2xl p-5 space-y-3.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[#FAFAFA]">Catat Transaksi Cepat</span>
-          <div className="inline-flex p-0.5 bg-[#09090B] border border-[#27272A] rounded-md">
+          <span className="text-xs font-semibold text-[#FAFAFA]">Transaksi Baru</span>
+          <div className="inline-flex p-0.5 glass-input rounded-lg">
             <button
               type="button"
               onClick={() => {
                 setTxType('expense');
                 setCategory(DEFAULT_EXPENSE_CATEGORIES[0]);
               }}
-              className={`px-3 py-1 text-xs font-medium rounded cursor-pointer ${
-                txType === 'expense' ? 'bg-[#FAFAFA] text-[#09090B]' : 'text-[#A1A1AA]'
+              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                txType === 'expense' ? 'bg-[#FAFAFA] text-[#090A0F]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
               }`}
             >
               Pengeluaran
@@ -214,8 +279,8 @@ export const FinanceTrackerView: React.FC<FinanceTrackerViewProps> = ({
                 setTxType('income');
                 setCategory(DEFAULT_INCOME_CATEGORIES[0]);
               }}
-              className={`px-3 py-1 text-xs font-medium rounded cursor-pointer ${
-                txType === 'income' ? 'bg-[#FAFAFA] text-[#09090B]' : 'text-[#A1A1AA]'
+              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                txType === 'income' ? 'bg-[#FAFAFA] text-[#090A0F]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
               }`}
             >
               Pemasukan
@@ -230,13 +295,13 @@ export const FinanceTrackerView: React.FC<FinanceTrackerViewProps> = ({
             required
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            placeholder="Nominal Rp (mis. 45000)"
-            className="lg:col-span-3 min-h-[40px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm font-mono tabular-nums text-[#FAFAFA] placeholder:text-[#52525B]"
+            placeholder="Nominal Rp"
+            className="lg:col-span-3 min-h-[40px] px-3 glass-input rounded-lg text-sm font-mono tabular-nums text-[#FAFAFA] placeholder:text-[#52525B]"
           />
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="lg:col-span-3 min-h-[40px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm text-[#FAFAFA]"
+            className="lg:col-span-3 min-h-[40px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA]"
           >
             {entryCategories.map((c) => (
               <option key={c} value={c}>
@@ -249,19 +314,19 @@ export const FinanceTrackerView: React.FC<FinanceTrackerViewProps> = ({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={BLUEPRINT_LIMITS.FINANCE_NOTE_MAX}
-            placeholder="Catatan singkat..."
-            className="lg:col-span-3 min-h-[40px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
+            placeholder="Catatan..."
+            className="lg:col-span-3 min-h-[40px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
           />
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="lg:col-span-2 min-h-[40px] px-2.5 bg-[#09090B] border border-[#27272A] rounded-md text-xs font-mono text-[#FAFAFA]"
+            className="lg:col-span-2 min-h-[40px] px-2.5 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
           />
           <button
             type="submit"
             disabled={submitting || !amount}
-            className="lg:col-span-1 inline-flex items-center justify-center gap-1 min-h-[40px] px-3 text-xs font-medium bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] rounded-md whitespace-nowrap cursor-pointer disabled:opacity-50"
+            className="lg:col-span-1 inline-flex items-center justify-center gap-1 min-h-[40px] px-3 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg whitespace-nowrap cursor-pointer disabled:opacity-50"
           >
             <Plus className="w-3.5 h-3.5" />
             <span className="lg:hidden">Catat</span>
@@ -272,11 +337,11 @@ export const FinanceTrackerView: React.FC<FinanceTrackerViewProps> = ({
       {/* Main Split: Category Limits & Recent Transactions */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Category Budgets */}
-        <section className="lg:col-span-5 border border-[#27272A] bg-[#111113] rounded-lg p-4 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold text-[#FAFAFA]">Batas Pengeluaran per Kategori</h2>
+        <section className="lg:col-span-5 glass-surface rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-semibold text-[#FAFAFA]">Batas Kategori</h2>
             <span className="text-[11px] font-mono text-[#71717A] tabular-nums">
-              Total batas: {formatIDR(summary.totalBudgetLimit)}
+              {formatIDR(summary.totalBudgetLimit)}
             </span>
           </div>
 
@@ -284,21 +349,19 @@ export const FinanceTrackerView: React.FC<FinanceTrackerViewProps> = ({
             {budgetRows.map((row) => {
               const isEditing = editingCat === row.category;
               return (
-                <div key={row.category} className="space-y-1.5 pb-3 border-b border-[#27272A] last:border-b-0 last:pb-0">
+                <div key={row.category} className="space-y-1.5 pb-3 border-b glass-divider last:border-b-0 last:pb-0">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#FAFAFA] truncate">{row.category}</span>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span
-                        className={`text-[11px] ${
-                          row.status === 'Melebihi batas'
-                            ? 'text-red-400'
-                            : row.status === 'Mendekati batas'
-                            ? 'text-amber-300'
-                            : 'text-[#71717A]'
-                        }`}
-                      >
-                        {row.status}
-                      </span>
+                      {(row.status === 'Melebihi batas' || row.status === 'Mendekati batas') && (
+                        <span
+                          className={`text-[11px] ${
+                            row.status === 'Melebihi batas' ? 'text-red-400' : 'text-amber-300'
+                          }`}
+                        >
+                          {row.status === 'Melebihi batas' ? 'Lewat' : '80%+'}
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -306,7 +369,7 @@ export const FinanceTrackerView: React.FC<FinanceTrackerViewProps> = ({
                           setLimitInput(String(row.limit || ''));
                         }}
                         aria-label={`Atur batas ${row.category}`}
-                        className="p-1 text-[#A1A1AA] hover:text-[#FAFAFA] cursor-pointer"
+                        className="p-1 text-[#71717A] hover:text-[#FAFAFA] cursor-pointer"
                       >
                         <Edit3 className="w-3 h-3" />
                       </button>
@@ -320,13 +383,13 @@ export const FinanceTrackerView: React.FC<FinanceTrackerViewProps> = ({
                         min="0"
                         value={limitInput}
                         onChange={(e) => setLimitInput(e.target.value)}
-                        placeholder="Batas bulanan IDR"
-                        className="flex-1 min-h-[34px] px-2.5 bg-[#09090B] border border-[#27272A] rounded text-xs font-mono text-[#FAFAFA]"
+                        placeholder="Batas Rp"
+                        className="flex-1 min-h-[34px] px-2.5 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
                       />
                       <button
                         type="button"
                         onClick={() => handleSaveLimit(row.category)}
-                        className="px-3 min-h-[34px] text-xs font-medium bg-[#FAFAFA] text-[#09090B] rounded cursor-pointer"
+                        className="px-3 min-h-[34px] text-xs font-medium bg-[#FAFAFA] text-[#090A0F] rounded-lg cursor-pointer"
                       >
                         Simpan
                       </button>
@@ -335,17 +398,19 @@ export const FinanceTrackerView: React.FC<FinanceTrackerViewProps> = ({
                     <>
                       <div className="flex items-center justify-between text-xs font-mono tabular-nums text-[#A1A1AA]">
                         <span>{formatIDR(row.spent)}</span>
-                        <span>{row.limit > 0 ? `/ ${formatIDR(row.limit)}` : 'Belum diatur'}</span>
+                        <span className="text-[#71717A]">
+                          {row.limit > 0 ? `/ ${formatIDR(row.limit)}` : '—'}
+                        </span>
                       </div>
                       {row.limit > 0 && (
-                        <div className="h-1.5 w-full bg-[#18181B] rounded-full overflow-hidden">
+                        <div className="h-1.5 w-full bg-white/[0.08] rounded-full overflow-hidden">
                           <div
                             className={`h-full transition-all duration-200 ${
                               row.spent > row.limit
                                 ? 'bg-red-400'
                                 : row.pct >= 80
                                 ? 'bg-amber-300'
-                                : 'bg-[#FAFAFA]'
+                                : 'bg-sky-400'
                             }`}
                             style={{ width: `${row.pct}%` }}
                           />
@@ -360,13 +425,13 @@ export const FinanceTrackerView: React.FC<FinanceTrackerViewProps> = ({
         </section>
 
         {/* Recent Transactions */}
-        <section className="lg:col-span-7 border border-[#27272A] bg-[#111113] rounded-lg overflow-hidden">
-          <div className="p-4 border-b border-[#27272A] flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xs font-semibold text-[#FAFAFA]">Daftar Transaksi Terbaru</h2>
+        <section className="lg:col-span-7 glass-surface rounded-2xl overflow-hidden">
+          <div className="px-5 py-4 border-b glass-divider flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xs font-semibold text-[#FAFAFA]">Transaksi</h2>
             <select
               value={filterCat}
               onChange={(e) => setFilterCat(e.target.value)}
-              className="min-h-[32px] px-2.5 bg-[#09090B] border border-[#27272A] rounded text-xs text-[#FAFAFA]"
+              className="min-h-[34px] px-2.5 glass-input rounded-lg text-xs text-[#FAFAFA]"
             >
               <option value="all">Semua Kategori</option>
               {Array.from(new Set(monthTransactions.map((t) => t.category))).map((c) => (
@@ -379,29 +444,45 @@ export const FinanceTrackerView: React.FC<FinanceTrackerViewProps> = ({
 
           {displayedTransactions.length === 0 ? (
             <p className="p-5 text-sm text-[#71717A]">
-              Belum ada transaksi pada bulan ini. Catat pemasukan atau pengeluaran pertama di atas.
+              Belum ada transaksi bulan ini.
             </p>
           ) : (
-            <div className="divide-y divide-[#27272A]">
+            <div className="divide-y glass-divider">
               {displayedTransactions.map((tx) => (
                 <div
                   key={tx.id}
-                  className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#18181B]/60 transition-colors"
+                  className="px-4 py-3 flex items-center justify-between gap-3 glass-hover transition-colors"
                 >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#FAFAFA] truncate">
-                      {tx.note || tx.category}
-                    </p>
-                    <div className="flex items-center gap-2 text-xs text-[#71717A] mt-0.5">
-                      <span>{tx.category}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums">{tx.date}</span>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
+                        tx.type === 'income'
+                          ? 'bg-emerald-400/10 border-emerald-400/20 text-emerald-300'
+                          : 'bg-white/[0.04] border-white/10 text-[#A1A1AA]'
+                      }`}
+                    >
+                      {tx.type === 'income' ? (
+                        <ArrowDownLeft className="w-3.5 h-3.5" />
+                      ) : (
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-[#FAFAFA] truncate">
+                        {tx.note || tx.category}
+                      </p>
+                      <div className="flex items-center gap-2 text-xs text-[#71717A] mt-0.5">
+                        <span>{tx.category}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono tabular-nums">{tx.date}</span>
+                      </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span
                       className={`text-sm font-mono tabular-nums font-medium ${
-                        tx.type === 'income' ? 'text-emerald-400' : 'text-[#FAFAFA]'
+                        tx.type === 'income' ? 'text-emerald-300' : 'text-[#FAFAFA]'
                       }`}
                     >
                       {tx.type === 'income' ? '+' : '-'}
@@ -411,7 +492,7 @@ export const FinanceTrackerView: React.FC<FinanceTrackerViewProps> = ({
                       type="button"
                       onClick={() => onRequestDeleteTransaction(tx)}
                       aria-label="Hapus transaksi"
-                      className="min-h-[34px] min-w-[34px] flex items-center justify-center text-[#71717A] hover:text-red-400 rounded cursor-pointer"
+                      className="min-h-[34px] min-w-[34px] flex items-center justify-center text-[#71717A] hover:text-red-400 rounded-md transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

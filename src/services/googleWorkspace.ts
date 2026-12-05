@@ -294,7 +294,7 @@ export async function fetchAllGoogleWorkspace(accessToken: string): Promise<Goog
           const [annRes, cwRes] = await Promise.all([
             googleFetch<{
               announcements?: Array<{ id: string; text?: string; updateTime?: string }>;
-            }>(`https://classroom.googleapis.com/v1/courses/${course.id}/announcements?pageSize=3`, accessToken),
+            }>(`https://classroom.googleapis.com/v1/courses/${encodeURIComponent(course.id)}/announcements?pageSize=3`, accessToken),
             googleFetch<{
               courseWork?: Array<{
                 id: string;
@@ -304,7 +304,7 @@ export async function fetchAllGoogleWorkspace(accessToken: string): Promise<Goog
                 dueTime?: { hours?: number; minutes?: number };
                 alternateLink?: string;
               }>;
-            }>(`https://classroom.googleapis.com/v1/courses/${course.id}/courseWork?pageSize=5`, accessToken),
+            }>(`https://classroom.googleapis.com/v1/courses/${encodeURIComponent(course.id)}/courseWork?pageSize=5`, accessToken),
           ]);
 
           for (const ann of annRes.announcements || []) {
@@ -361,7 +361,7 @@ export async function fetchAllGoogleWorkspace(accessToken: string): Promise<Goog
             labelIds?: string[];
             payload?: { headers?: Array<{ name: string; value: string }> };
           }>(
-            `https://gmail.googleapis.com/gmail/v1/users/me/messages/${ref.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`,
+            `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(ref.id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`,
             accessToken
           );
           const headers = detail.payload?.headers;
@@ -450,7 +450,7 @@ export async function updateLiveCalendarEvent(
     description?: string;
     start: { dateTime?: string; date?: string };
     end: { dateTime?: string; date?: string };
-  }>(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}`, accessToken, {
+  }>(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`, accessToken, {
     method: 'PATCH',
     body: JSON.stringify({
       summary: payload.summary,
@@ -470,7 +470,7 @@ export async function updateLiveCalendarEvent(
 }
 
 export async function deleteLiveCalendarEvent(accessToken: string, eventId: string): Promise<void> {
-  await googleFetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}`, accessToken, {
+  await googleFetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`, accessToken, {
     method: 'DELETE',
   });
 }
@@ -508,7 +508,7 @@ export async function toggleLiveTask(
   taskId: string,
   completed: boolean
 ): Promise<void> {
-  await googleFetch(`https://tasks.googleapis.com/tasks/v1/lists/@default/tasks/${taskId}`, accessToken, {
+  await googleFetch(`https://tasks.googleapis.com/tasks/v1/lists/@default/tasks/${encodeURIComponent(taskId)}`, accessToken, {
     method: 'PATCH',
     body: JSON.stringify({
       status: completed ? 'completed' : 'needsAction',
@@ -517,18 +517,28 @@ export async function toggleLiveTask(
 }
 
 export async function deleteLiveTask(accessToken: string, taskId: string): Promise<void> {
-  await googleFetch(`https://tasks.googleapis.com/tasks/v1/lists/@default/tasks/${taskId}`, accessToken, {
+  await googleFetch(`https://tasks.googleapis.com/tasks/v1/lists/@default/tasks/${encodeURIComponent(taskId)}`, accessToken, {
     method: 'DELETE',
   });
+}
+
+export function sanitizeMimeHeaderValue(input: string): string {
+  return input.replace(/[\r\n\u0000-\u001f]+/g, ' ').trim();
 }
 
 export async function createLiveGmailDraft(
   accessToken: string,
   payload: { to: string; subject: string; body: string; threadId?: string }
 ): Promise<{ id: string }> {
+  const safeTo = sanitizeMimeHeaderValue(payload.to);
+  const safeSubject = sanitizeMimeHeaderValue(payload.subject);
+  if (!safeTo) {
+    throw new Error('Alamat penerima email tidak boleh kosong.');
+  }
+
   const mime = [
-    `To: ${payload.to}`,
-    `Subject: ${payload.subject}`,
+    `To: ${safeTo}`,
+    `Subject: ${safeSubject}`,
     'Content-Type: text/plain; charset="UTF-8"',
     '',
     payload.body,

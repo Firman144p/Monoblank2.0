@@ -15,10 +15,10 @@ interface ProjectBoardViewProps {
   onRequestDeleteProject: (project: WorkspaceProject) => void;
 }
 
-const COLUMNS: Array<{ status: ProjectStatus; label: string }> = [
-  { status: 'todo', label: 'To Do' },
-  { status: 'in_progress', label: 'In Progress' },
-  { status: 'done', label: 'Done' },
+const COLUMNS: Array<{ status: ProjectStatus; label: string; dotClass: string }> = [
+  { status: 'todo', label: 'To Do', dotClass: 'bg-zinc-400' },
+  { status: 'in_progress', label: 'In Progress', dotClass: 'bg-sky-400' },
+  { status: 'done', label: 'Done', dotClass: 'bg-emerald-400' },
 ];
 
 const PRIORITY_LABEL: Record<ProjectPriority, string> = {
@@ -66,7 +66,7 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
     return (
       <div
         key={item.id}
-        className="border border-[#27272A] bg-[#09090B] rounded-md p-3.5 space-y-2.5"
+        className="bg-white/[0.03] hover:bg-white/[0.055] border border-white/[0.08] hover:border-white/[0.15] rounded-xl p-3.5 space-y-2.5 transition-all"
       >
         <div className="flex items-start justify-between gap-2">
           <p className="text-sm font-medium text-[#FAFAFA] leading-snug">{item.title}</p>
@@ -74,7 +74,7 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
             type="button"
             onClick={() => onRequestDeleteProject(item)}
             aria-label={`Hapus ${item.title}`}
-            className="min-h-[30px] min-w-[30px] flex items-center justify-center text-[#71717A] hover:text-red-400 rounded shrink-0 cursor-pointer"
+            className="min-h-[30px] min-w-[30px] flex items-center justify-center text-[#71717A] hover:text-red-400 rounded-md shrink-0 transition-colors cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -88,9 +88,9 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
           <span
             className={
               item.priority === 'high'
-                ? 'text-[#FAFAFA] font-medium'
+                ? 'text-amber-300 font-medium'
                 : item.priority === 'medium'
-                ? 'text-[#A1A1AA]'
+                ? 'text-sky-300'
                 : 'text-[#71717A]'
             }
           >
@@ -104,12 +104,12 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#27272A]">
+        <div className="flex items-center justify-between gap-2 pt-2 border-t glass-divider">
           {prevCol ? (
             <button
               type="button"
               onClick={() => onMoveProjectStatus(item, prevCol.status)}
-              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] text-[#A1A1AA] hover:text-[#FAFAFA] border border-[#27272A] rounded cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] text-[#A1A1AA] hover:text-[#FAFAFA] glass-input rounded-md cursor-pointer"
             >
               <ArrowLeft className="w-3 h-3" />
               <span>{prevCol.label}</span>
@@ -122,7 +122,7 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
             <button
               type="button"
               onClick={() => onMoveProjectStatus(item, nextCol.status)}
-              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] bg-[#18181B] text-[#FAFAFA] hover:bg-[#27272A] border border-[#27272A] rounded cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] glass-input text-[#FAFAFA] hover:bg-white/[0.08] rounded-md cursor-pointer"
             >
               <span>{nextCol.label}</span>
               <ArrowRight className="w-3 h-3" />
@@ -135,24 +135,19 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3 pb-4 border-b border-[#27272A]">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#FAFAFA]">
-            Mini Project Board
-          </h1>
-          <p className="text-xs text-[#A1A1AA] mt-1">
-            Pantau tugas besar & proyek pribadi dalam tiga status ringkas
-          </p>
-        </div>
-        <span className="text-xs font-mono text-[#A1A1AA] tabular-nums">
-          {projects.length} item proyek
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b glass-divider">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#FAFAFA]">
+          Project Board
+        </h1>
+        <span className="text-xs font-mono text-[#71717A] tabular-nums">
+          {projects.length} proyek
         </span>
       </div>
 
       {/* Add Project Form */}
       <form
         onSubmit={handleSubmit}
-        className="border border-[#27272A] bg-[#111113] rounded-lg p-4 space-y-3"
+        className="glass-surface rounded-2xl p-4 sm:p-5 space-y-3"
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
           <input
@@ -162,12 +157,12 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
             onChange={(e) => setTitle(e.target.value)}
             maxLength={BLUEPRINT_LIMITS.PROJECT_TITLE_MAX}
             placeholder="Tambah proyek atau tugas besar..."
-            className="md:col-span-6 min-h-[40px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
+            className="md:col-span-6 min-h-[40px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
           />
           <select
             value={priority}
             onChange={(e) => setPriority(e.target.value as ProjectPriority)}
-            className="md:col-span-3 min-h-[40px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-xs text-[#FAFAFA]"
+            className="md:col-span-3 min-h-[40px] px-3 glass-input rounded-lg text-xs text-[#FAFAFA]"
           >
             <option value="low">Prioritas: Rendah</option>
             <option value="medium">Prioritas: Sedang</option>
@@ -177,7 +172,7 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
             type="date"
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
-            className="md:col-span-3 min-h-[40px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-xs font-mono text-[#FAFAFA]"
+            className="md:col-span-3 min-h-[40px] px-3 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
           />
         </div>
         <div className="flex flex-col sm:flex-row gap-2.5">
@@ -187,12 +182,12 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
             onChange={(e) => setDescription(e.target.value)}
             maxLength={BLUEPRINT_LIMITS.PROJECT_DESC_MAX}
             placeholder="Ringkasan target atau catatan singkat (opsional)"
-            className="flex-1 min-h-[40px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
+            className="flex-1 min-h-[40px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
           />
           <button
             type="submit"
             disabled={submitting || !title.trim()}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 text-xs font-medium bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] rounded-md whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Tambah ke Board</span>
@@ -201,7 +196,7 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
       </form>
 
       {/* Mobile Column Switcher */}
-      <div className="md:hidden grid grid-cols-3 gap-1 p-1 bg-[#111113] border border-[#27272A] rounded-md">
+      <div className="md:hidden grid grid-cols-3 gap-1 p-1 glass-surface rounded-lg">
         {COLUMNS.map((col) => {
           const count = projects.filter((p) => p.status === col.status).length;
           return (
@@ -209,9 +204,9 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
               key={col.status}
               type="button"
               onClick={() => setMobileColumn(col.status)}
-              className={`min-h-[38px] px-2 text-xs font-medium rounded transition-colors cursor-pointer ${
+              className={`min-h-[38px] px-2 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                 mobileColumn === col.status
-                  ? 'bg-[#FAFAFA] text-[#09090B]'
+                  ? 'bg-[#FAFAFA] text-[#090A0F]'
                   : 'text-[#A1A1AA]'
               }`}
             >
@@ -229,14 +224,17 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
           return (
             <div
               key={col.status}
-              className={`${hiddenOnMobile} border border-[#27272A] bg-[#111113] rounded-lg p-4 space-y-3`}
+              className={`${hiddenOnMobile} glass-surface rounded-2xl p-4 space-y-3`}
             >
-              <div className="flex items-center justify-between pb-2 border-b border-[#27272A]">
-                <h2 className="text-xs font-semibold text-[#FAFAFA]">{col.label}</h2>
+              <div className="flex items-center justify-between pb-2 border-b glass-divider">
+                <div className="flex items-center gap-2">
+                  <span className={`w-2 h-2 rounded-xs ${col.dotClass}`} aria-hidden="true" />
+                  <h2 className="text-xs font-semibold text-[#FAFAFA]">{col.label}</h2>
+                </div>
                 <span className="text-xs font-mono text-[#71717A] tabular-nums">{colItems.length}</span>
               </div>
               {colItems.length === 0 ? (
-                <p className="text-xs text-[#71717A] py-4">Tidak ada item di kolom {col.label}.</p>
+                <p className="text-xs text-[#71717A] py-4">Kosong</p>
               ) : (
                 <div className="space-y-2.5">{colItems.map(renderCard)}</div>
               )}

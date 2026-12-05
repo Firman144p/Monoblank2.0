@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   onSnapshot,
   query,
   serverTimestamp,
@@ -9,6 +10,7 @@ import {
   Timestamp,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
@@ -660,4 +662,46 @@ export function subscribeUserCollections(
     unsubTransactions();
     unsubBudgets();
   };
+}
+
+export function clearUserLocalStorage(uid?: string): void {
+  try {
+    if (uid) {
+      localStorage.removeItem(queueStorageKey(uid));
+    }
+    const cols: QueueCollection[] = ['notes', 'routines', 'projects', 'transactions', 'categoryBudgets'];
+    for (const col of cols) {
+      localStorage.removeItem(guestStorageKey(col));
+    }
+    localStorage.removeItem('monodesk_ai_consent_v1');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export async function deleteAllUserFirestoreData(uid: string): Promise<void> {
+  const cols: QueueCollection[] = ['notes', 'routines', 'projects', 'transactions', 'categoryBudgets'];
+  for (const col of cols) {
+    try {
+      const snap = await getDocs(query(collection(db, 'users', uid, col), where('userId', '==', uid)));
+      const docs = snap.docs;
+      for (let i = 0; i < docs.length; i += 400) {
+        const batch = writeBatch(db);
+        for (const d of docs.slice(i, i + 400)) {
+          batch.delete(d.ref);
+        }
+        await batch.commit();
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `users/${uid}/${col}`);
+    }
+  }
+
+  try {
+    await deleteDoc(doc(db, 'users', uid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `users/${uid}`);
+  }
+
+  clearUserLocalStorage(uid);
 }

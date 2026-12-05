@@ -83,15 +83,10 @@ export const ScratchpadRoutinesView: React.FC<ScratchpadRoutinesViewProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3 pb-4 border-b border-[#27272A]">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#FAFAFA]">
-            Scratchpad & Rutinitas
-          </h1>
-          <p className="text-xs text-[#A1A1AA] mt-1">
-            Catatan cepat lintas perangkat & kebiasaan harian tersinkron realtime
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b glass-divider">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#FAFAFA]">
+          Catatan & Rutinitas
+        </h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -102,24 +97,24 @@ export const ScratchpadRoutinesView: React.FC<ScratchpadRoutinesViewProps> = ({
               type="text"
               value={quickCaptureText}
               onChange={(e) => setQuickCaptureText(e.target.value)}
-              placeholder="Tangkap ide atau catatan cepat lalu Enter..."
-              className="flex-1 min-h-[42px] px-3 bg-[#111113] border border-[#27272A] rounded-md text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
+              placeholder="Tangkap catatan lalu Enter..."
+              className="flex-1 min-h-[42px] px-3 glass-surface rounded-xl text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
             />
             <button
               type="submit"
               disabled={!quickCaptureText.trim()}
-              className="inline-flex items-center gap-1.5 min-h-[42px] px-4 text-xs font-medium bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] rounded-md whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 min-h-[42px] px-4 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-xl whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Catatan Baru</span>
+              <span>Baru</span>
             </button>
           </form>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 border border-[#27272A] bg-[#111113] rounded-lg overflow-hidden min-h-[380px]">
+          <div className="grid grid-cols-1 md:grid-cols-12 glass-surface rounded-2xl overflow-hidden min-h-[380px]">
             {/* Note List */}
-            <div className="md:col-span-5 border-b md:border-b-0 md:border-r border-[#27272A] divide-y divide-[#27272A] max-h-[420px] overflow-y-auto">
+            <div className="md:col-span-5 border-b md:border-b-0 md:border-r glass-divider divide-y glass-divider max-h-[420px] overflow-y-auto">
               {notes.length === 0 ? (
-                <p className="p-4 text-xs text-[#71717A]">Belum ada catatan. Ketik di atas untuk membuat catatan pertama.</p>
+                <p className="p-4 text-xs text-[#71717A]">Belum ada catatan.</p>
               ) : (
                 notes.map((n) => {
                   const selected = activeNote?.id === n.id;
@@ -128,7 +123,9 @@ export const ScratchpadRoutinesView: React.FC<ScratchpadRoutinesViewProps> = ({
                       key={n.id}
                       onClick={() => setSelectedNoteId(n.id)}
                       className={`p-3.5 cursor-pointer transition-colors ${
-                        selected ? 'bg-[#18181B]' : 'hover:bg-[#18181B]/50'
+                        selected
+                          ? 'bg-white/[0.08]'
+                          : 'hover:bg-white/[0.035]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -140,7 +137,7 @@ export const ScratchpadRoutinesView: React.FC<ScratchpadRoutinesViewProps> = ({
                       <p className="text-xs text-[#71717A] line-clamp-2 mt-1">
                         {n.content || 'Catatan kosong'}
                       </p>
-                      <p className="text-[11px] font-mono text-[#52525B] mt-2 tabular-nums">
+                      <p className="text-[11px] font-mono text-[#71717A] mt-2 tabular-nums">
                         {formatIndonesianDate(n.updatedAt)}
                       </p>
                     </div>
@@ -153,19 +150,19 @@ export const ScratchpadRoutinesView: React.FC<ScratchpadRoutinesViewProps> = ({
             <div className="md:col-span-7 p-4 flex flex-col">
               {activeNote ? (
                 <>
-                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#27272A]">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b glass-divider">
                     <span className="text-[11px] font-mono text-[#71717A]">
-                      {saveLabel === 'saving' ? 'Menyimpan...' : saveLabel === 'saved' ? 'Tersimpan realtime' : 'Siap disunting'}
+                      {saveLabel === 'saving' ? 'Menyimpan...' : saveLabel === 'saved' ? 'Tersimpan' : ''}
                     </span>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => onUpdateNote(activeNote.id, { pinned: !activeNote.pinned })}
                         aria-label={activeNote.pinned ? 'Lepas sematan' : 'Sematkan catatan'}
-                        className={`min-h-[34px] min-w-[34px] flex items-center justify-center rounded-md border transition-colors cursor-pointer ${
+                        className={`min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
                           activeNote.pinned
-                            ? 'bg-[#FAFAFA] text-[#09090B] border-[#FAFAFA]'
-                            : 'border-[#27272A] text-[#A1A1AA] hover:text-[#FAFAFA]'
+                            ? 'bg-[#FAFAFA] text-[#090A0F] border-[#FAFAFA]'
+                            : 'glass-input text-[#A1A1AA] hover:text-[#FAFAFA]'
                         }`}
                       >
                         <Pin className="w-3.5 h-3.5" />
@@ -174,7 +171,7 @@ export const ScratchpadRoutinesView: React.FC<ScratchpadRoutinesViewProps> = ({
                         type="button"
                         onClick={() => onRequestDeleteNote(activeNote)}
                         aria-label="Hapus catatan"
-                        className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-md border border-[#27272A] text-[#A1A1AA] hover:text-red-400 cursor-pointer"
+                        className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg glass-input text-[#A1A1AA] hover:text-red-400 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -186,7 +183,7 @@ export const ScratchpadRoutinesView: React.FC<ScratchpadRoutinesViewProps> = ({
                     onChange={(e) => setDraftTitle(e.target.value)}
                     placeholder="Judul catatan"
                     maxLength={BLUEPRINT_LIMITS.NOTE_TITLE_MAX}
-                    className="w-full bg-transparent text-base font-semibold text-[#FAFAFA] placeholder:text-[#52525B] py-3 border-b border-[#27272A]/60 focus:outline-none"
+                    className="w-full bg-transparent text-base font-semibold text-[#FAFAFA] placeholder:text-[#52525B] py-3 border-b glass-divider focus:outline-none"
                   />
                   <textarea
                     value={draftContent}
@@ -198,7 +195,7 @@ export const ScratchpadRoutinesView: React.FC<ScratchpadRoutinesViewProps> = ({
                 </>
               ) : (
                 <div className="flex-1 flex items-center justify-center text-xs text-[#71717A]">
-                  Pilih atau buat catatan baru untuk mulai menulis.
+                  Pilih atau buat catatan.
                 </div>
               )}
             </div>
@@ -206,19 +203,19 @@ export const ScratchpadRoutinesView: React.FC<ScratchpadRoutinesViewProps> = ({
         </section>
 
         {/* Right/Bottom: Daily Routines */}
-        <section className="lg:col-span-5 border border-[#27272A] bg-[#111113] rounded-lg p-5 space-y-4">
+        <section className="lg:col-span-5 glass-surface rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-[#FAFAFA]">Rutinitas Harian</h2>
+              <h2 className="text-sm font-semibold text-[#FAFAFA]">Rutinitas</h2>
               <p className="text-xs text-[#A1A1AA] font-mono tabular-nums mt-0.5">
-                {doneTodayCount}/{routines.length} selesai hari ini · {routineProgress}%
+                {doneTodayCount}/{routines.length} · {routineProgress}%
               </p>
             </div>
           </div>
 
-          <div className="h-1.5 w-full bg-[#18181B] rounded-full overflow-hidden">
+          <div className="h-1.5 w-full bg-white/[0.08] rounded-full overflow-hidden">
             <div
-              className="h-full bg-[#FAFAFA] transition-all duration-200"
+              className="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-[width] duration-300 ease-out"
               style={{ width: `${routineProgress}%` }}
             />
           </div>
@@ -228,22 +225,22 @@ export const ScratchpadRoutinesView: React.FC<ScratchpadRoutinesViewProps> = ({
               type="text"
               value={routineInput}
               onChange={(e) => setRoutineInput(e.target.value)}
-              placeholder="Tambah kebiasaan harian..."
+              placeholder="Tambah rutinitas..."
               maxLength={BLUEPRINT_LIMITS.ROUTINE_TITLE_MAX}
-              className="flex-1 min-h-[40px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
+              className="flex-1 min-h-[40px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
             />
             <button
               type="submit"
               disabled={!routineInput.trim()}
-              className="min-h-[40px] px-3 text-xs font-medium bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] rounded-md whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              className="min-h-[40px] px-3 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
             >
               Tambah
             </button>
           </form>
 
-          <div className="divide-y divide-[#27272A] border-t border-[#27272A]">
+          <div className="divide-y glass-divider border-t glass-divider">
             {routines.length === 0 ? (
-              <p className="py-4 text-xs text-[#71717A]">Belum ada daftar rutinitas harian.</p>
+              <p className="py-4 text-xs text-[#71717A]">Belum ada rutinitas.</p>
             ) : (
               routines.map((rtn) => {
                 const doneToday = rtn.completedDates.includes(today);
@@ -258,28 +255,28 @@ export const ScratchpadRoutinesView: React.FC<ScratchpadRoutinesViewProps> = ({
                       className="flex items-center gap-3 min-w-0 flex-1 text-left min-h-[40px] cursor-pointer"
                     >
                       <span
-                        className={`h-5 w-5 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                        className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                           doneToday
-                            ? 'bg-[#FAFAFA] border-[#FAFAFA] text-[#09090B]'
-                            : 'border-[#3F3F46] text-transparent'
+                            ? 'bg-[#FAFAFA] border-[#FAFAFA] text-[#090A0F]'
+                            : 'border-white/25 text-transparent'
                         }`}
                       >
                         <Check className="w-3.5 h-3.5" />
                       </span>
-                      <div className="min-w-0">
-                        <p className={`text-sm ${doneToday ? 'line-through text-[#71717A]' : 'text-[#FAFAFA]'}`}>
+                      <div className="min-w-0 flex items-baseline justify-between gap-2 flex-1">
+                        <p className={`text-sm truncate ${doneToday ? 'line-through text-[#71717A]' : 'text-[#FAFAFA]'}`}>
                           {rtn.title}
                         </p>
-                        <p className="text-[11px] font-mono text-[#71717A] tabular-nums">
-                          {rtn.completedDates.length} hari tercatat
-                        </p>
+                        <span className="text-[11px] font-mono text-[#71717A] tabular-nums shrink-0">
+                          {rtn.completedDates.length}x
+                        </span>
                       </div>
                     </button>
                     <button
                       type="button"
                       onClick={() => onRequestDeleteRoutine(rtn)}
                       aria-label={`Hapus rutinitas ${rtn.title}`}
-                      className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#71717A] hover:text-red-400 rounded-md shrink-0 cursor-pointer"
+                      className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#71717A] hover:text-red-400 rounded-lg shrink-0 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

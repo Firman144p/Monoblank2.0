@@ -28,12 +28,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
     >
-      <div className="w-full max-w-md border border-[#27272A] bg-[#111113] rounded-lg p-5 space-y-4">
+      <div className="w-full max-w-md glass-modal rounded-xl p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <AlertCircle
@@ -48,20 +48,20 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onClick={onCancel}
             disabled={loading}
             aria-label="Tutup dialog"
-            className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-md transition-colors cursor-pointer"
+            className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-lg transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <p className="text-sm text-[#A1A1AA] leading-relaxed">{description}</p>
+        <p className="text-sm text-[#D4D4D8] leading-relaxed">{description}</p>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#27272A]">
+        <div className="flex items-center justify-end gap-2 pt-2 border-t glass-divider">
           <button
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="px-4 py-2 text-xs font-medium text-[#E4E4E7] border border-[#27272A] rounded-md hover:bg-[#18181B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2 text-xs font-medium text-[#E4E4E7] glass-input rounded-lg hover:bg-white/[0.08] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {cancelLabel}
           </button>
@@ -69,10 +69,10 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className={`px-4 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
+            className={`px-4 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
               destructive
                 ? 'bg-red-500 text-white hover:bg-red-600'
-                : 'bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7]'
+                : 'bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7]'
             }`}
           >
             {loading ? 'Memproses...' : confirmLabel}

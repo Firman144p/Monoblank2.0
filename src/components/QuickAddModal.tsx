@@ -106,25 +106,25 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-2 pb-16 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-2 pb-16 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Tambah Cepat MonoDesk"
     >
-      <div className="w-full sm:max-w-lg border border-[#27272A] bg-[#111113] rounded-xl sm:rounded-lg p-5 space-y-4 max-h-[82dvh] overflow-y-auto">
+      <div className="w-full sm:max-w-lg glass-modal rounded-2xl p-5 space-y-4 max-h-[82dvh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-[#FAFAFA]">Aksi Cepat</h2>
           <button
             type="button"
             onClick={resetAndClose}
             aria-label="Tutup"
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-md cursor-pointer"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-[#09090B] border border-[#27272A] rounded-md overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 glass-input rounded-lg overflow-x-auto">
           {(
             [
               ['task', 'Task'],
@@ -138,9 +138,9 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`flex-1 min-h-[36px] px-2.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`flex-1 min-h-[36px] px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 tab === key
-                  ? 'bg-[#FAFAFA] text-[#09090B]'
+                  ? 'bg-[#FAFAFA] text-[#090A0F]'
                   : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
               }`}
             >
@@ -159,10 +159,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                     setTxType('expense');
                     setCategory(DEFAULT_EXPENSE_CATEGORIES[0]);
                   }}
-                  className={`min-h-[40px] text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+                  className={`min-h-[40px] text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
                     txType === 'expense'
-                      ? 'bg-[#FAFAFA] text-[#09090B] border-[#FAFAFA]'
-                      : 'bg-[#09090B] text-[#A1A1AA] border-[#27272A]'
+                      ? 'bg-[#FAFAFA] text-[#090A0F] border-[#FAFAFA]'
+                      : 'glass-input text-[#A1A1AA] hover:text-[#FAFAFA]'
                   }`}
                 >
                   Pengeluaran
@@ -173,10 +173,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                     setTxType('income');
                     setCategory(DEFAULT_INCOME_CATEGORIES[0]);
                   }}
-                  className={`min-h-[40px] text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+                  className={`min-h-[40px] text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
                     txType === 'income'
-                      ? 'bg-[#FAFAFA] text-[#09090B] border-[#FAFAFA]'
-                      : 'bg-[#09090B] text-[#A1A1AA] border-[#27272A]'
+                      ? 'bg-[#FAFAFA] text-[#090A0F] border-[#FAFAFA]'
+                      : 'glass-input text-[#A1A1AA] hover:text-[#FAFAFA]'
                   }`}
                 >
                   Pemasukan
@@ -192,7 +192,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder="50000"
-                    className="w-full min-h-[42px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm font-mono tabular-nums text-[#FAFAFA] placeholder:text-[#52525B]"
+                    className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm font-mono tabular-nums text-[#FAFAFA] placeholder:text-[#52525B]"
                   />
                 </div>
                 <div>
@@ -200,7 +200,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full min-h-[42px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm text-[#FAFAFA]"
+                    className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA]"
                   >
                     {categories.map((c) => (
                       <option key={c} value={c}>
@@ -217,7 +217,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full min-h-[42px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm font-mono text-[#FAFAFA]"
+                    className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm font-mono text-[#FAFAFA]"
                   />
                 </div>
                 <div>
@@ -227,7 +227,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                     value={details}
                     onChange={(e) => setDetails(e.target.value)}
                     placeholder="Contoh: Makan siang"
-                    className="w-full min-h-[42px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
+                    className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
                   />
                 </div>
               </div>
@@ -244,7 +244,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder={tab === 'note' ? 'Judul singkat...' : 'Tulis judul...'}
-                  className="w-full min-h-[42px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
+                  className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
                 />
               </div>
 
@@ -256,7 +256,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                       type="date"
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
-                      className="w-full min-h-[42px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm font-mono text-[#FAFAFA]"
+                      className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm font-mono text-[#FAFAFA]"
                     />
                   </div>
                   {tab === 'event' && (
@@ -267,7 +267,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                           type="time"
                           value={startTime}
                           onChange={(e) => setStartTime(e.target.value)}
-                          className="w-full min-h-[42px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm font-mono text-[#FAFAFA]"
+                          className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm font-mono text-[#FAFAFA]"
                         />
                       </div>
                       <div>
@@ -276,7 +276,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                           type="time"
                           value={endTime}
                           onChange={(e) => setEndTime(e.target.value)}
-                          className="w-full min-h-[42px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm font-mono text-[#FAFAFA]"
+                          className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm font-mono text-[#FAFAFA]"
                         />
                       </div>
                     </>
@@ -287,7 +287,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                       <select
                         value={priority}
                         onChange={(e) => setPriority(e.target.value as ProjectPriority)}
-                        className="w-full min-h-[42px] px-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm text-[#FAFAFA]"
+                        className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA]"
                       >
                         <option value="low">Rendah</option>
                         <option value="medium">Sedang</option>
@@ -307,7 +307,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}
                   placeholder="Tulis detail di sini..."
-                  className="w-full p-3 bg-[#09090B] border border-[#27272A] rounded-md text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
+                  className="w-full p-3 glass-input rounded-lg text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
                 />
               </div>
             </>
@@ -317,14 +317,14 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             <button
               type="button"
               onClick={resetAndClose}
-              className="px-4 py-2 text-xs font-medium text-[#A1A1AA] hover:text-[#FAFAFA] border border-[#27272A] rounded-md cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-[#E4E4E7] hover:bg-white/[0.08] glass-input rounded-lg cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 text-xs font-medium bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] rounded-md cursor-pointer disabled:opacity-60"
+              className="px-5 py-2 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg cursor-pointer disabled:opacity-60"
             >
               {saving ? 'Menyimpan...' : 'Simpan'}
             </button>
