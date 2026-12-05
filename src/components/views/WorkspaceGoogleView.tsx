@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight,
   BookOpen,
@@ -12,6 +13,7 @@ import {
   Send,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
 import {
   CalendarEventItem,
@@ -50,8 +52,6 @@ interface WorkspaceGoogleViewProps {
 }
 
 export const WorkspaceGoogleView: React.FC<WorkspaceGoogleViewProps> = ({
-  activeTab,
-  onTabChange,
   isPreviewMode,
   loading,
   warnings,
@@ -75,7 +75,8 @@ export const WorkspaceGoogleView: React.FC<WorkspaceGoogleViewProps> = ({
 }) => {
   const today = getTodayISO();
 
-  // Add event local state
+  // Calendar composer toggle
+  const [showEventComposer, setShowEventComposer] = useState(false);
   const [evtSummary, setEvtSummary] = useState('');
   const [evtDate, setEvtDate] = useState(today);
   const [evtStart, setEvtStart] = useState('10:00');
@@ -83,7 +84,7 @@ export const WorkspaceGoogleView: React.FC<WorkspaceGoogleViewProps> = ({
   const [evtDesc, setEvtDesc] = useState('');
   const [addingEvent, setAddingEvent] = useState(false);
 
-  // Add task local state
+  // Tasks quick entry
   const [taskTitle, setTaskTitle] = useState('');
   const [taskDue, setTaskDue] = useState(today);
   const [addingTask, setAddingTask] = useState(false);
@@ -109,6 +110,7 @@ export const WorkspaceGoogleView: React.FC<WorkspaceGoogleViewProps> = ({
       });
       setEvtSummary('');
       setEvtDesc('');
+      setShowEventComposer(false);
     } finally {
       setAddingEvent(false);
     }
@@ -139,19 +141,24 @@ export const WorkspaceGoogleView: React.FC<WorkspaceGoogleViewProps> = ({
       : announcements.filter((a) => a.courseId === selectedCourseId);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
+    <div className="space-y-5">
+      {/* Unified Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b glass-divider">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#FAFAFA]">
-          Google Workspace
-        </h1>
+        <div>
+          <h1 className="text-lg font-semibold tracking-tight text-[#FAFAFA]">
+            Google Workspace
+          </h1>
+          <p className="text-xs text-[#8E8E93] mt-0.5">
+            Gmail Penting, Google Calendar, Classroom &amp; Tasks dalam satu tampilan paralel
+          </p>
+        </div>
 
         <div className="flex items-center gap-2">
           {isPreviewMode ? (
             <button
               type="button"
               onClick={onConnectGoogle}
-              className="px-3 py-2 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3.5 py-2 text-xs btn-primary rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
             >
               Hubungkan Google
             </button>
@@ -160,7 +167,7 @@ export const WorkspaceGoogleView: React.FC<WorkspaceGoogleViewProps> = ({
               type="button"
               onClick={onRefresh}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium glass-input text-[#FAFAFA] hover:bg-white/[0.08] rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium btn-ghost rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Segarkan</span>
@@ -171,14 +178,14 @@ export const WorkspaceGoogleView: React.FC<WorkspaceGoogleViewProps> = ({
 
       {/* Preview Mode Notice */}
       {isPreviewMode && (
-        <div className="glass-surface rounded-xl px-4 py-2.5 flex items-center justify-between gap-3">
-          <p className="text-xs text-[#A1A1AA]">
-            Mode Preview aktif dengan data contoh.
+        <div className="bento-card px-5 py-3 flex items-center justify-between gap-3">
+          <p className="text-xs text-[#8E8E93]">
+            Mode Preview aktif dengan data contoh. Hubungkan akun Google untuk sinkronisasi langsung.
           </p>
           <button
             type="button"
             onClick={onConnectGoogle}
-            className="px-3 py-1 text-xs font-medium glass-input text-[#FAFAFA] hover:bg-white/[0.08] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-3 py-1.5 text-xs font-medium btn-ghost rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
           >
             Otorisasi
           </button>
@@ -186,118 +193,256 @@ export const WorkspaceGoogleView: React.FC<WorkspaceGoogleViewProps> = ({
       )}
 
       {warnings.length > 0 && (
-        <div className="border border-amber-800/60 bg-amber-950/25 backdrop-blur-md rounded-xl p-3 text-xs text-amber-200 space-y-1">
+        <div className="bento-card-nested p-4 text-xs text-[#8E8E93] space-y-1">
           {warnings.map((w, i) => (
             <p key={i}>{w}</p>
           ))}
         </div>
       )}
 
-      {/* Sub-Tabs */}
-      <div className="inline-flex items-center gap-1 p-1 glass-surface rounded-lg overflow-x-auto max-w-full">
-        {(
-          [
-            ['calendar', 'Calendar', Calendar],
-            ['tasks', 'Tasks', CheckSquare],
-            ['classroom', 'Classroom', BookOpen],
-            ['gmail', 'Gmail', Mail],
-          ] as const
-        ).map(([key, label, Icon]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onTabChange(key)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === key ? 'bg-[#FAFAFA] text-[#090A0F]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
-            }`}
-          >
-            <Icon className="w-3.5 h-3.5" />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* 1. CALENDAR TAB */}
-      {activeTab === 'calendar' && (
-        <div className="space-y-5">
-          <form
-            onSubmit={handleCreateEvent}
-            className="glass-surface rounded-2xl p-4 sm:p-5 space-y-2.5"
-          >
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
-              <input
-                type="text"
-                required
-                value={evtSummary}
-                onChange={(e) => setEvtSummary(e.target.value)}
-                placeholder="Tambah agenda baru..."
-                className="md:col-span-5 min-h-[40px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
-              />
-              <input
-                type="date"
-                value={evtDate}
-                onChange={(e) => setEvtDate(e.target.value)}
-                className="md:col-span-3 min-h-[40px] px-3 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
-              />
-              <input
-                type="time"
-                value={evtStart}
-                onChange={(e) => setEvtStart(e.target.value)}
-                className="md:col-span-2 min-h-[40px] px-2 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
-              />
-              <input
-                type="time"
-                value={evtEnd}
-                onChange={(e) => setEvtEnd(e.target.value)}
-                className="md:col-span-2 min-h-[40px] px-2 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
-              />
+      {/* 3-COLUMN PARALLEL GRID: Gmail Penting | Google Calendar | Google Classroom */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
+        {/* Column 1: Gmail Penting */}
+        <motion.section
+          aria-label="Gmail Penting"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+          className="bento-card p-6 flex flex-col gap-4"
+        >
+          <div className="flex items-center justify-between gap-2 pb-3.5 border-b glass-divider">
+            <div className="flex items-center gap-2 min-w-0">
+              <Mail className="w-4 h-4 text-[#FAFAFA] shrink-0" />
+              <h2 className="text-sm font-semibold tracking-tight text-[#FAFAFA] truncate">
+                Gmail Penting
+              </h2>
             </div>
-            <div className="flex flex-col sm:flex-row gap-2.5">
-              <input
-                type="text"
-                value={evtDesc}
-                onChange={(e) => setEvtDesc(e.target.value)}
-                placeholder="Catatan atau lokasi (opsional)"
-                className="flex-1 min-h-[40px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
-              />
+            <span className="text-[11px] font-mono tabular-nums text-[#8E8E93] px-2 py-0.5 glass-chip rounded-md shrink-0">
+              {emails.length}
+            </span>
+          </div>
+
+          <div className="flex-1 space-y-3 overflow-y-auto max-h-[540px] pr-0.5">
+            {emails.length === 0 ? (
+              <p className="py-8 text-center text-xs text-[#8E8E93]">
+                Tidak ada email penting.
+              </p>
+            ) : (
+              emails.map((msg) => {
+                const isReplying = replyingEmail?.id === msg.id;
+                return (
+                  <div
+                    key={msg.id}
+                    className="bento-card-nested p-4 space-y-3"
+                  >
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className={`truncate ${msg.unread ? 'font-semibold text-[#FAFAFA]' : 'text-[#8E8E93]'}`}>
+                          {msg.from}
+                        </span>
+                        <span className="font-mono text-[#52525B] shrink-0">
+                          {msg.unread ? 'Baru' : 'Penting'}
+                        </span>
+                      </div>
+                      <p className="text-sm font-medium text-[#FAFAFA] leading-snug">
+                        {msg.subject}
+                      </p>
+                      <p className="text-xs text-[#8E8E93] leading-relaxed line-clamp-3">
+                        {msg.snippet}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => onAskGeminiEmailDraft(msg)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium btn-ghost rounded-lg whitespace-nowrap cursor-pointer"
+                      >
+                        <Sparkles className="w-3 h-3 text-[#FAFAFA]" />
+                        <span>Draft Gemini</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReplyingEmail(isReplying ? null : msg);
+                          setDraftBody('');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] btn-primary rounded-lg whitespace-nowrap cursor-pointer"
+                      >
+                        <Send className="w-3 h-3" />
+                        <span>Balas</span>
+                      </button>
+                    </div>
+
+                    <AnimatePresence initial={false}>
+                      {isReplying && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                          className="pt-3 border-t glass-divider space-y-2.5"
+                        >
+                          <textarea
+                            rows={3}
+                            value={draftBody}
+                            onChange={(e) => setDraftBody(e.target.value)}
+                            placeholder={`Tulis draf balasan untuk ${msg.from}...`}
+                            className="w-full p-2.5 glass-input rounded-lg text-xs text-[#FAFAFA] placeholder:text-[#52525B]"
+                          />
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setReplyingEmail(null)}
+                              className="px-2.5 py-1.5 text-[11px] btn-ghost rounded-lg cursor-pointer"
+                            >
+                              Batal
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!draftBody.trim()}
+                              onClick={() => {
+                                onRequestSaveGmailDraft({
+                                  to: msg.from,
+                                  subject: msg.subject.startsWith('Re:') ? msg.subject : `Re: ${msg.subject}`,
+                                  body: draftBody.trim(),
+                                  threadId: msg.threadId,
+                                });
+                                setReplyingEmail(null);
+                                setDraftBody('');
+                              }}
+                              className="px-3 py-1.5 text-[11px] btn-primary rounded-lg disabled:opacity-45 cursor-pointer"
+                            >
+                              Simpan Draft
+                            </button>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </motion.section>
+
+        {/* Column 2: Google Calendar */}
+        <motion.section
+          aria-label="Google Calendar"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+          className="bento-card p-6 flex flex-col gap-4"
+        >
+          <div className="flex items-center justify-between gap-2 pb-3.5 border-b glass-divider">
+            <div className="flex items-center gap-2 min-w-0">
+              <Calendar className="w-4 h-4 text-[#FAFAFA] shrink-0" />
+              <h2 className="text-sm font-semibold tracking-tight text-[#FAFAFA] truncate">
+                Google Calendar
+              </h2>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[11px] font-mono tabular-nums text-[#8E8E93] px-2 py-0.5 glass-chip rounded-md">
+                {events.length}
+              </span>
               <button
-                type="submit"
-                disabled={addingEvent}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                type="button"
+                onClick={() => setShowEventComposer((v) => !v)}
+                aria-label="Tambah agenda calendar"
+                className="min-h-[28px] px-2 inline-flex items-center gap-1 text-[11px] font-medium btn-ghost rounded-md cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{addingEvent ? 'Menyimpan...' : 'Simpan Event'}</span>
+                {showEventComposer ? <X className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                <span>{showEventComposer ? 'Tutup' : 'Agenda'}</span>
               </button>
             </div>
-          </form>
+          </div>
 
-          <div className="glass-surface rounded-2xl divide-y glass-divider overflow-hidden">
+          <AnimatePresence initial={false}>
+            {showEventComposer && (
+              <motion.form
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                onSubmit={handleCreateEvent}
+                className="bento-card-nested p-3.5 space-y-2.5"
+              >
+                <input
+                  type="text"
+                  required
+                  value={evtSummary}
+                  onChange={(e) => setEvtSummary(e.target.value)}
+                  placeholder="Nama agenda baru..."
+                  className="w-full min-h-[36px] px-3 glass-input rounded-lg text-xs text-[#FAFAFA] placeholder:text-[#52525B]"
+                />
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="date"
+                    value={evtDate}
+                    onChange={(e) => setEvtDate(e.target.value)}
+                    className="col-span-3 sm:col-span-1 min-h-[36px] px-2 glass-input rounded-lg text-[11px] font-mono tabular-nums text-[#FAFAFA]"
+                  />
+                  <input
+                    type="time"
+                    value={evtStart}
+                    onChange={(e) => setEvtStart(e.target.value)}
+                    className="min-h-[36px] px-2 glass-input rounded-lg text-[11px] font-mono tabular-nums text-[#FAFAFA]"
+                  />
+                  <input
+                    type="time"
+                    value={evtEnd}
+                    onChange={(e) => setEvtEnd(e.target.value)}
+                    className="min-h-[36px] px-2 glass-input rounded-lg text-[11px] font-mono tabular-nums text-[#FAFAFA]"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={evtDesc}
+                  onChange={(e) => setEvtDesc(e.target.value)}
+                  placeholder="Lokasi / catatan (opsional)"
+                  className="w-full min-h-[36px] px-3 glass-input rounded-lg text-xs text-[#FAFAFA] placeholder:text-[#52525B]"
+                />
+                <button
+                  type="submit"
+                  disabled={addingEvent}
+                  className="w-full min-h-[36px] text-xs btn-primary rounded-lg cursor-pointer"
+                >
+                  {addingEvent ? 'Menyimpan...' : 'Simpan Event'}
+                </button>
+              </motion.form>
+            )}
+          </AnimatePresence>
+
+          <div className="flex-1 space-y-2.5 overflow-y-auto max-h-[540px] pr-0.5">
             {events.length === 0 ? (
-              <p className="p-5 text-sm text-[#71717A]">Tidak ada jadwal mendatang.</p>
+              <p className="py-8 text-center text-xs text-[#8E8E93]">
+                Tidak ada jadwal mendatang.
+              </p>
             ) : (
               events.map((ev) => (
-                <div key={ev.id} className="p-4 flex items-start justify-between gap-3 glass-hover transition-colors">
+                <div
+                  key={ev.id}
+                  className="bento-card-nested p-4 flex items-start justify-between gap-2.5"
+                >
                   <div className="min-w-0 space-y-1">
-                    <p className="text-sm font-medium text-[#FAFAFA]">{ev.summary}</p>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#A1A1AA] font-mono tabular-nums">
-                      <span>{formatIndonesianDate(ev.start)}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{formatTimeRange(ev.start, ev.end, ev.allDay)}</span>
-                      {ev.location && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-sans">{ev.location}</span>
-                        </>
-                      )}
-                    </div>
-                    {ev.description && <p className="text-xs text-[#71717A]">{ev.description}</p>}
+                    <p className="text-[11px] font-mono tabular-nums text-[#8E8E93]">
+                      {formatIndonesianDate(ev.start)} · {formatTimeRange(ev.start, ev.end, ev.allDay)}
+                    </p>
+                    <p className="text-sm font-medium text-[#FAFAFA] leading-snug">
+                      {ev.summary}
+                    </p>
+                    {(ev.location || ev.description) && (
+                      <p className="text-xs text-[#8E8E93] line-clamp-2">
+                        {[ev.location, ev.description].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-0.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => onRequestEditEvent(ev)}
                       aria-label={`Ubah ${ev.summary}`}
-                      className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-lg cursor-pointer"
+                      className="min-h-[30px] min-w-[30px] flex items-center justify-center text-[#8E8E93] hover:text-[#FAFAFA] rounded-md cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                     </button>
@@ -305,7 +450,7 @@ export const WorkspaceGoogleView: React.FC<WorkspaceGoogleViewProps> = ({
                       type="button"
                       onClick={() => onRequestDeleteEvent(ev)}
                       aria-label={`Hapus ${ev.summary}`}
-                      className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-red-400 rounded-lg cursor-pointer"
+                      className="min-h-[30px] min-w-[30px] flex items-center justify-center text-[#52525B] hover:text-[#FAFAFA] rounded-md cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -314,311 +459,219 @@ export const WorkspaceGoogleView: React.FC<WorkspaceGoogleViewProps> = ({
               ))
             )}
           </div>
-        </div>
-      )}
+        </motion.section>
 
-      {/* 2. TASKS TAB */}
-      {activeTab === 'tasks' && (
-        <div className="space-y-5">
-          <form
-            onSubmit={handleCreateTask}
-            className="glass-surface rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-2.5"
-          >
-            <input
-              type="text"
-              required
-              value={taskTitle}
-              onChange={(e) => setTaskTitle(e.target.value)}
-              placeholder="Tambah tugas..."
-              className="flex-1 min-h-[40px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
-            />
-            <input
-              type="date"
-              value={taskDue}
-              onChange={(e) => setTaskDue(e.target.value)}
-              className="min-h-[40px] px-3 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
-            />
-            <button
-              type="submit"
-              disabled={addingTask}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{addingTask ? 'Menambah...' : 'Tambah'}</span>
-            </button>
-          </form>
-
-          <div className="glass-surface rounded-2xl divide-y glass-divider overflow-hidden">
-            {tasks.length === 0 ? (
-              <p className="p-5 text-sm text-[#71717A]">Belum ada tugas.</p>
-            ) : (
-              tasks.map((task) => {
-                const done = task.status === 'completed';
-                return (
-                  <div key={task.id} className="px-4 py-3 flex items-center justify-between gap-3 glass-hover transition-colors">
-                    <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <button
-                        type="button"
-                        onClick={() => onToggleTask(task)}
-                        className={`mt-0.5 min-h-[24px] min-w-[24px] h-6 w-6 rounded-md border flex items-center justify-center shrink-0 cursor-pointer ${
-                          done
-                            ? 'bg-[#FAFAFA] border-[#FAFAFA] text-[#090A0F]'
-                            : 'border-white/25 hover:border-[#FAFAFA] text-transparent'
-                        }`}
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                      </button>
-                      <div className="min-w-0">
-                        <p className={`text-sm font-medium ${done ? 'line-through text-[#71717A]' : 'text-[#FAFAFA]'}`}>
-                          {task.title}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#71717A] mt-0.5">
-                          {task.due && <span className="font-mono tabular-nums">Tenggat {task.due}</span>}
-                          {task.sourceLabel && (
-                            <>
-                              {task.due && <span aria-hidden="true">·</span>}
-                              <span>{task.sourceLabel}</span>
-                            </>
-                          )}
-                          {task.notes && (
-                            <>
-                              {(task.due || task.sourceLabel) && <span aria-hidden="true">·</span>}
-                              <span className="truncate max-w-md">{task.notes}</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onRequestDeleteTask(task)}
-                      aria-label={`Hapus ${task.title}`}
-                      className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-red-400 rounded-lg shrink-0 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* 3. CLASSROOM TAB */}
-      {activeTab === 'classroom' && (
-        <div className="space-y-6">
-          {/* Course Filter */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-            <button
-              type="button"
-              onClick={() => setSelectedCourseId('all')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg border whitespace-nowrap shrink-0 cursor-pointer ${
-                selectedCourseId === 'all'
-                  ? 'bg-[#FAFAFA] text-[#090A0F] border-[#FAFAFA]'
-                  : 'glass-input text-[#A1A1AA] hover:text-[#FAFAFA]'
-              }`}
-            >
-              Semua Kelas ({courses.length})
-            </button>
-            {courses.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setSelectedCourseId(c.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg border whitespace-nowrap shrink-0 cursor-pointer ${
-                  selectedCourseId === c.id
-                    ? 'bg-[#FAFAFA] text-[#090A0F] border-[#FAFAFA]'
-                    : 'glass-input text-[#A1A1AA] hover:text-[#FAFAFA]'
-                }`}
-              >
-                {c.name}
-              </button>
-            ))}
-          </div>
-
-          {/* Coursework with 1-Click "Jadikan Task" */}
-          <div className="space-y-2">
-            <h2 className="text-xs font-semibold text-[#A1A1AA]">Tugas Kelas</h2>
-            <div className="glass-surface rounded-2xl divide-y glass-divider overflow-hidden">
-              {filteredCourseWork.length === 0 ? (
-                <p className="p-5 text-sm text-[#71717A]">Tidak ada tugas kelas.</p>
-              ) : (
-                filteredCourseWork.map((cw) => (
-                  <div
-                    key={cw.id}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass-hover transition-colors"
-                  >
-                    <div className="space-y-1 min-w-0">
-                      <p className="text-sm font-medium text-[#FAFAFA]">{cw.title}</p>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#A1A1AA]">
-                        <span>{cw.courseName}</span>
-                        {cw.dueDate && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-mono tabular-nums">
-                              Tenggat {cw.dueDate}
-                              {cw.dueTime ? ` ${cw.dueTime}` : ''}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                      {cw.description && <p className="text-xs text-[#71717A]">{cw.description}</p>}
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {cw.alternateLink && /^https?:\/\//i.test(cw.alternateLink) && (
-                        <a
-                          href={cw.alternateLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="p-2 text-[#A1A1AA] hover:text-[#FAFAFA] glass-input rounded-lg"
-                          aria-label="Buka di Classroom"
-                        >
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                        </a>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => onConvertCourseWorkToTask(cw)}
-                        disabled={cw.convertedToTask}
-                        className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                          cw.convertedToTask
-                            ? 'glass-input text-emerald-400 cursor-default'
-                            : 'bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7]'
-                        }`}
-                      >
-                        {cw.convertedToTask ? (
-                          <>
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Sudah di Tasks</span>
-                          </>
-                        ) : (
-                          <>
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>Jadikan Task</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
+        {/* Column 3: Google Classroom */}
+        <motion.section
+          aria-label="Google Classroom"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+          className="bento-card p-6 flex flex-col gap-4"
+        >
+          <div className="flex items-center justify-between gap-2 pb-3.5 border-b glass-divider">
+            <div className="flex items-center gap-2 min-w-0">
+              <BookOpen className="w-4 h-4 text-[#FAFAFA] shrink-0" />
+              <h2 className="text-sm font-semibold tracking-tight text-[#FAFAFA] truncate">
+                Google Classroom
+              </h2>
             </div>
+            <span className="text-[11px] font-mono tabular-nums text-[#8E8E93] px-2 py-0.5 glass-chip rounded-md shrink-0">
+              {filteredCourseWork.length}
+            </span>
           </div>
 
-          {/* Announcements */}
-          <div className="space-y-2">
-            <h2 className="text-xs font-semibold text-[#A1A1AA]">Pengumuman</h2>
-            <div className="glass-surface rounded-2xl divide-y glass-divider overflow-hidden">
-              {filteredAnnouncements.length === 0 ? (
-                <p className="p-5 text-sm text-[#71717A]">Belum ada pengumuman.</p>
-              ) : (
-                filteredAnnouncements.map((ann) => (
-                  <div key={ann.id} className="p-4 space-y-1.5">
-                    <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
-                      <span className="font-medium text-[#FAFAFA]">{ann.courseName}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums">{formatIndonesianDate(ann.updateTime)}</span>
-                    </div>
-                    <p className="text-sm text-[#E4E4E7] leading-relaxed">{ann.text}</p>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+          {courses.length > 0 && (
+            <select
+              aria-label="Filter kelas Classroom"
+              value={selectedCourseId}
+              onChange={(e) => setSelectedCourseId(e.target.value)}
+              className="w-full min-h-[36px] px-3 glass-input rounded-lg text-xs text-[#FAFAFA]"
+            >
+              <option value="all">Semua Kelas ({courses.length})</option>
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
 
-      {/* 4. GMAIL TAB */}
-      {activeTab === 'gmail' && (
-        <div className="space-y-4">
-          <div className="glass-surface rounded-2xl divide-y glass-divider overflow-hidden">
-            {emails.length === 0 ? (
-              <p className="p-5 text-sm text-[#71717A]">Tidak ada email penting.</p>
+          <div className="flex-1 space-y-3 overflow-y-auto max-h-[500px] pr-0.5">
+            {filteredCourseWork.length === 0 ? (
+              <p className="py-6 text-center text-xs text-[#8E8E93]">
+                Tidak ada tugas kelas.
+              </p>
             ) : (
-              emails.map((msg) => {
-                const isReplying = replyingEmail?.id === msg.id;
-                return (
-                  <div key={msg.id} className="p-4 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#A1A1AA]">
-                          <span className={msg.unread ? 'font-semibold text-[#FAFAFA]' : ''}>
-                            {msg.from}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{msg.unread ? 'Belum dibaca' : 'Penting'}</span>
-                        </div>
-                        <p className="text-sm font-medium text-[#FAFAFA]">{msg.subject}</p>
-                        <p className="text-xs text-[#A1A1AA] leading-relaxed">{msg.snippet}</p>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => onAskGeminiEmailDraft(msg)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium glass-input text-[#FAFAFA] hover:bg-white/[0.08] rounded-lg whitespace-nowrap cursor-pointer"
-                        >
-                          <Sparkles className="w-3.5 h-3.5 text-sky-300" />
-                          <span>Draft Gemini</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReplyingEmail(isReplying ? null : msg);
-                            setDraftBody('');
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg whitespace-nowrap cursor-pointer"
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                          <span>Balas Cepat</span>
-                        </button>
-                      </div>
+              filteredCourseWork.map((cw) => (
+                <div key={cw.id} className="bento-card-nested p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-[11px] text-[#8E8E93] truncate">{cw.courseName}</p>
+                      <p className="text-sm font-medium text-[#FAFAFA] leading-snug">{cw.title}</p>
                     </div>
-
-                    {isReplying && (
-                      <div className="pt-3 border-t glass-divider space-y-2.5">
-                        <textarea
-                          rows={3}
-                          value={draftBody}
-                          onChange={(e) => setDraftBody(e.target.value)}
-                          placeholder={`Tulis draf balasan untuk ${msg.from}...`}
-                          className="w-full p-3 glass-input rounded-lg text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
-                        />
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setReplyingEmail(null)}
-                            className="px-3 py-1.5 text-xs text-[#E4E4E7] glass-input hover:bg-white/[0.08] rounded-lg cursor-pointer"
-                          >
-                            Batal
-                          </button>
-                          <button
-                            type="button"
-                            disabled={!draftBody.trim()}
-                            onClick={() => {
-                              onRequestSaveGmailDraft({
-                                to: msg.from,
-                                subject: msg.subject.startsWith('Re:') ? msg.subject : `Re: ${msg.subject}`,
-                                body: draftBody.trim(),
-                                threadId: msg.threadId,
-                              });
-                              setReplyingEmail(null);
-                              setDraftBody('');
-                            }}
-                            className="px-4 py-1.5 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg disabled:opacity-50 cursor-pointer"
-                          >
-                            Simpan ke Draft Gmail
-                          </button>
-                        </div>
-                      </div>
+                    {cw.alternateLink && /^https?:\/\//i.test(cw.alternateLink) && (
+                      <a
+                        href={cw.alternateLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-1.5 text-[#8E8E93] hover:text-[#FAFAFA] btn-ghost rounded-md shrink-0"
+                        aria-label="Buka di Classroom"
+                      >
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </a>
                     )}
                   </div>
-                );
-              })
+
+                  {cw.dueDate && (
+                    <p className="text-[11px] font-mono tabular-nums text-[#8E8E93]">
+                      Tenggat {cw.dueDate}
+                      {cw.dueTime ? ` · ${cw.dueTime}` : ''}
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => onConvertCourseWorkToTask(cw)}
+                    disabled={cw.convertedToTask}
+                    className={`w-full min-h-[32px] inline-flex items-center justify-center gap-1.5 px-3 text-[11px] font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                      cw.convertedToTask
+                        ? 'glass-well text-[#8E8E93] cursor-default'
+                        : 'btn-primary'
+                    }`}
+                  >
+                    {cw.convertedToTask ? (
+                      <>
+                        <Check className="w-3 h-3" />
+                        <span>Sudah di Tasks</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-3 h-3" />
+                        <span>Jadikan Task</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              ))
+            )}
+
+            {filteredAnnouncements.length > 0 && (
+              <div className="pt-2 space-y-2">
+                <p className="text-[11px] font-mono text-[#52525B]">Pengumuman Terbaru</p>
+                {filteredAnnouncements.slice(0, 3).map((ann) => (
+                  <div key={ann.id} className="bento-card-nested p-3.5 space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#8E8E93]">
+                      <span className="font-medium text-[#FAFAFA] truncate">{ann.courseName}</span>
+                      <span className="font-mono tabular-nums text-[#52525B] shrink-0">
+                        {formatIndonesianDate(ann.updateTime)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#8E8E93] leading-relaxed line-clamp-3">
+                      {ann.text}
+                    </p>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
+        </motion.section>
+      </div>
+
+      {/* Google Tasks Bento Section */}
+      <motion.section
+        aria-label="Google Tasks"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.26, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+        className="bento-card p-6 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b glass-divider">
+          <div className="flex items-center gap-2">
+            <CheckSquare className="w-4 h-4 text-[#FAFAFA]" />
+            <h2 className="text-sm font-semibold tracking-tight text-[#FAFAFA]">
+              Google Tasks
+            </h2>
+          </div>
+          <span className="text-[11px] font-mono tabular-nums text-[#8E8E93] px-2 py-0.5 glass-chip rounded-md">
+            {tasks.filter((t) => t.status !== 'completed').length} aktif / {tasks.length} total
+          </span>
         </div>
-      )}
+
+        <form onSubmit={handleCreateTask} className="flex flex-col sm:flex-row gap-2.5">
+          <input
+            type="text"
+            required
+            value={taskTitle}
+            onChange={(e) => setTaskTitle(e.target.value)}
+            placeholder="Tambah tugas Google Tasks..."
+            className="flex-1 min-h-[40px] px-3.5 glass-input rounded-lg text-sm text-[#FAFAFA] placeholder:text-[#52525B]"
+          />
+          <input
+            type="date"
+            value={taskDue}
+            onChange={(e) => setTaskDue(e.target.value)}
+            className="min-h-[40px] px-3 glass-input rounded-lg text-xs font-mono tabular-nums text-[#FAFAFA]"
+          />
+          <button
+            type="submit"
+            disabled={addingTask}
+            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 text-xs btn-primary rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>{addingTask ? 'Menambah...' : 'Tambah Task'}</span>
+          </button>
+        </form>
+
+        {tasks.length === 0 ? (
+          <p className="py-4 text-center text-xs text-[#8E8E93]">Belum ada tugas.</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {tasks.map((task) => {
+              const done = task.status === 'completed';
+              return (
+                <div
+                  key={task.id}
+                  className="bento-card-nested px-4 py-3 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => onToggleTask(task)}
+                      aria-label={done ? 'Tandai belum selesai' : 'Tandai selesai'}
+                      className={`mt-0.5 h-5 w-5 rounded-[6px] border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                        done
+                          ? 'bg-white border-white text-[#06070B] shadow-[0_0_10px_rgba(255,255,255,0.3)]'
+                          : 'glass-well border-white/[0.16] hover:border-white/40 text-transparent'
+                      }`}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                    </button>
+                    <div className="min-w-0">
+                      <p className={`text-sm font-medium truncate ${done ? 'line-through text-[#52525B]' : 'text-[#FAFAFA]'}`}>
+                        {task.title}
+                      </p>
+                      {(task.due || task.sourceLabel) && (
+                        <p className="text-[11px] font-mono tabular-nums text-[#8E8E93] mt-0.5 truncate">
+                          {[task.due ? `Tenggat ${task.due}` : '', task.sourceLabel].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onRequestDeleteTask(task)}
+                    aria-label={`Hapus ${task.title}`}
+                    className="min-h-[32px] min-w-[32px] flex items-center justify-center text-[#52525B] hover:text-[#FAFAFA] rounded-md shrink-0 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </motion.section>
     </div>
   );
 };

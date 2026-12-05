@@ -53,27 +53,27 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md glass-overlay-fade p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Ubah Jadwal Calendar"
     >
-      <div className="w-full max-w-md glass-modal rounded-xl p-5 space-y-4">
+      <div className="w-full max-w-md glass-modal rounded-[14px] p-6 space-y-5">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-semibold text-[#FAFAFA]">Ubah Event Calendar</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-lg cursor-pointer"
+            className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#8E8E93] hover:text-[#FAFAFA] rounded-lg cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="block text-xs text-[#A1A1AA] mb-1">Judul Event</label>
+            <label className="block text-xs text-[#8E8E93] mb-1">Judul Event</label>
             <input
               type="text"
               required
@@ -82,37 +82,37 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
               className="w-full min-h-[40px] px-3 glass-input rounded-lg text-sm text-[#FAFAFA]"
             />
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="block text-xs text-[#A1A1AA] mb-1">Tanggal</label>
+              <label className="block text-xs text-[#8E8E93] mb-1">Tanggal</label>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full min-h-[40px] px-2 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
+                className="w-full min-h-[40px] px-2 glass-input rounded-lg text-xs font-mono tabular-nums text-[#FAFAFA]"
               />
             </div>
             <div>
-              <label className="block text-xs text-[#A1A1AA] mb-1">Mulai</label>
+              <label className="block text-xs text-[#8E8E93] mb-1">Mulai</label>
               <input
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="w-full min-h-[40px] px-2 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
+                className="w-full min-h-[40px] px-2 glass-input rounded-lg text-xs font-mono tabular-nums text-[#FAFAFA]"
               />
             </div>
             <div>
-              <label className="block text-xs text-[#A1A1AA] mb-1">Selesai</label>
+              <label className="block text-xs text-[#8E8E93] mb-1">Selesai</label>
               <input
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="w-full min-h-[40px] px-2 glass-input rounded-lg text-xs font-mono text-[#FAFAFA]"
+                className="w-full min-h-[40px] px-2 glass-input rounded-lg text-xs font-mono tabular-nums text-[#FAFAFA]"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs text-[#A1A1AA] mb-1">Deskripsi</label>
+            <label className="block text-xs text-[#8E8E93] mb-1">Deskripsi</label>
             <textarea
               rows={2}
               value={description}
@@ -120,17 +120,17 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
               className="w-full p-2.5 glass-input rounded-lg text-sm text-[#FAFAFA]"
             />
           </div>
-          <div className="flex justify-end gap-2 pt-2 border-t glass-divider">
+          <div className="flex justify-end gap-2.5 pt-3 border-t glass-divider">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs text-[#E4E4E7] glass-input hover:bg-white/[0.08] rounded-lg cursor-pointer"
+              className="px-4 py-2 text-xs btn-ghost rounded-lg cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg cursor-pointer"
+              className="px-4 py-2 text-xs btn-primary rounded-lg cursor-pointer"
             >
               Lanjutkan
             </button>

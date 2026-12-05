@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { User } from 'firebase/auth';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {
   CalendarCheck2,
   FolderKanban,
@@ -12,14 +12,17 @@ import {
   PanelRightOpen,
   Plus,
   RefreshCw,
+  Search,
   ShieldCheck,
   Sparkles,
   Wallet,
   X,
 } from 'lucide-react';
+import { CommandSearchModal } from './components/CommandSearchModal';
 import { ConfirmModal } from './components/ConfirmModal';
 import { EditEventModal } from './components/EditEventModal';
 import { GeminiAssistantPanel } from './components/GeminiAssistantPanel';
+import { GeminiConsentModal } from './components/GeminiConsentModal';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 import { LegalPrivacyModal, LegalTab } from './components/LegalPrivacyModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
@@ -95,6 +98,7 @@ import {
 } from './types/workspace';
 import {
   BLUEPRINT_LIMITS,
+  formatIndonesianDate,
   generateSafeId,
   getCurrentMonthISO,
   getTodayISO,
@@ -111,12 +115,12 @@ interface PendingConfirmation {
 const MonoDeskMark: React.FC = () => (
   <span
     aria-hidden="true"
-    className="w-6 h-6 rounded-lg bg-gradient-to-br from-white/18 via-white/8 to-sky-400/20 border border-white/18 flex items-center justify-center shrink-0 shadow-inner"
+    className="w-6 h-6 rounded-[7px] bg-white/[0.08] backdrop-blur-md border border-white/[0.16] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25),0_4px_12px_-2px_rgba(0,0,0,0.6)] flex items-center justify-center shrink-0"
   >
     <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none">
       <rect x="2" y="2.5" width="5" height="11" rx="1.2" fill="#FAFAFA" />
-      <rect x="9" y="2.5" width="5" height="5" rx="1.2" fill="#7DD3FC" />
-      <rect x="9" y="9" width="5" height="4.5" rx="1.2" fill="#FAFAFA" fillOpacity="0.45" />
+      <rect x="9" y="2.5" width="5" height="5" rx="1.2" fill="#FAFAFA" />
+      <rect x="9" y="9" width="5" height="4.5" rx="1.2" fill="rgba(255,255,255,0.35)" />
     </svg>
   </span>
 );
@@ -131,6 +135,7 @@ export default function App() {
   const [mobileGeminiOpen, setMobileGeminiOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false);
   const [legalTab, setLegalTab] = useState<LegalTab>('privacy');
   const [aiConsentAccepted, setAiConsentAccepted] = useState<boolean>(() => {
@@ -140,6 +145,7 @@ export default function App() {
       return false;
     }
   });
+  const [pendingConsentAction, setPendingConsentAction] = useState<(() => void) | null>(null);
 
   // Auth & Sync State
   const [user, setUser] = useState<User | null>(null);
@@ -459,6 +465,29 @@ export default function App() {
     } catch {
       // Ignore storage quota errors
     }
+  }, []);
+
+  const requestGeminiConsent = useCallback(
+    (action: () => void) => {
+      if (aiConsentAccepted) {
+        action();
+      } else {
+        setPendingConsentAction(() => action);
+      }
+    },
+    [aiConsentAccepted]
+  );
+
+  // Global Cmd+K / Ctrl+K shortcut for Command Search
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   const openLegalModal = useCallback((tab: LegalTab) => {
@@ -1045,15 +1074,26 @@ export default function App() {
   ];
 
   const activeNavItem = navItems.find((item) => item.id === section) ?? navItems[0];
+  const todayLabel = formatIndonesianDate(getTodayISO());
 
   return (
-    <div className="min-h-screen text-[#FAFAFA] flex flex-col lg:flex-row">
+    <MotionConfig reducedMotion="user">
+    <div className="min-h-screen bg-[#06070B] text-[#FAFAFA] flex flex-col lg:flex-row relative">
+      {/* Ambient Spatial Light Field for Glass Refraction & Depth */}
+      <div aria-hidden="true" className="glass-backdrop">
+        <div className="glass-backdrop-orb-a" />
+        <div className="glass-backdrop-orb-b" />
+        <div className="glass-backdrop-orb-c" />
+      </div>
+      {/* Subtle CSS micro-noise texture overlay */}
+      <div aria-hidden="true" className="obsidian-noise" />
+
       {/* DESKTOP LEFT SIDEBAR */}
-      <aside className="hidden lg:flex lg:w-[248px] lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 border-r glass-nav z-30">
-        <div className="px-4 py-4 border-b glass-divider flex items-center justify-between gap-2">
+      <aside className="hidden lg:flex lg:w-[240px] lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 glass-nav border-r z-30">
+        <div className="h-14 px-4 border-b border-white/[0.07] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <MonoDeskMark />
-            <span className="text-base font-bold tracking-tight text-[#FAFAFA] whitespace-nowrap">
+            <span className="text-sm font-semibold tracking-tight text-[#FAFAFA] whitespace-nowrap">
               MonoDesk
             </span>
           </div>
@@ -1066,11 +1106,11 @@ export default function App() {
           />
         </div>
 
-        <div className="p-3">
+        <div className="p-3.5">
           <button
             type="button"
             onClick={() => setQuickAddOpen(true)}
-            className="w-full min-h-[40px] px-3 inline-flex items-center justify-center gap-2 text-xs font-semibold bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] active:scale-[0.98] rounded-lg transition-all cursor-pointer shadow-sm"
+            className="w-full min-h-[38px] px-3 inline-flex items-center justify-center gap-2 text-xs btn-primary active:scale-[0.98] rounded-lg cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Aksi Cepat</span>
@@ -1086,14 +1126,22 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setSection(item.id)}
-                className={`w-full min-h-[40px] px-3 flex items-center gap-2.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+                className={`relative w-full min-h-[38px] px-3 flex items-center gap-2.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-white/[0.09] text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
-                    : 'text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-white/[0.04]'
+                    ? 'text-[#FAFAFA]'
+                    : 'text-[#8E8E93] hover:text-[#FAFAFA] hover:bg-white/[0.04]'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 transition-colors ${active ? 'text-sky-300' : 'text-[#71717A]'}`} />
-                <span className="truncate">{item.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="desktop-nav-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-lg glass-pill-active pointer-events-none"
+                    aria-hidden="true"
+                  />
+                )}
+                <Icon className={`relative z-10 w-4 h-4 shrink-0 transition-colors ${active ? 'text-[#FAFAFA]' : 'text-[#8E8E93]'}`} />
+                <span className="relative z-10 truncate">{item.label}</span>
               </button>
             );
           })}
@@ -1103,43 +1151,37 @@ export default function App() {
           <PWAInstallButton />
 
           {user ? (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-[#FAFAFA] truncate">
-                    {user.displayName || 'Pengguna'}
-                  </p>
-                  <p className="text-[11px] text-[#71717A] truncate">{user.email}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  aria-label="Keluar"
-                  className="p-1.5 text-[#A1A1AA] hover:text-[#FAFAFA] glass-input rounded-lg cursor-pointer shrink-0"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-[#FAFAFA] truncate">
+                  {user.displayName || 'Firman Pratama'}
+                </p>
+                <p className="text-[11px] text-[#8E8E93] truncate">{user.email}</p>
               </div>
-              {isPreviewMode && (
-                <button
-                  type="button"
-                  onClick={handleConnectGoogle}
-                  disabled={authLoading}
-                  className="w-full py-1.5 text-[11px] font-medium glass-input text-[#FAFAFA] hover:bg-white/[0.08] rounded-lg cursor-pointer"
-                >
-                  Aktifkan Workspace
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleSignOut}
+                aria-label="Keluar"
+                className="p-1.5 text-[#8E8E93] hover:text-[#FAFAFA] btn-ghost rounded-lg cursor-pointer shrink-0"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
             </div>
           ) : (
-            <GoogleSignInButton
-              onClick={handleSignIn}
-              loading={authLoading}
-              label="Masuk Google"
-            />
+            <div className="space-y-2.5">
+              <div className="px-3 py-2 bento-card-nested rounded-lg">
+                <p className="text-xs font-medium text-[#FAFAFA] truncate">Firman Pratama</p>
+                <p className="text-[11px] text-[#8E8E93] truncate">Mode Lokal</p>
+              </div>
+              <GoogleSignInButton
+                onClick={handleSignIn}
+                loading={authLoading}
+                label="Masuk Google"
+              />
+            </div>
           )}
 
-          <div className="pt-1 flex items-center justify-between gap-2 text-[11px] text-[#71717A]">
+          <div className="pt-1 flex items-center justify-between gap-2 text-[11px] text-[#52525B]">
             <button
               type="button"
               onClick={() => openLegalModal('privacy')}
@@ -1169,19 +1211,19 @@ export default function App() {
       </aside>
 
       {/* MOBILE COMPACT TOP BAR WITH HAMBURGER MENU */}
-      <header className="lg:hidden sticky top-0 z-30 h-[54px] px-3 border-b glass-nav flex items-center justify-between gap-2">
+      <header className="lg:hidden sticky top-0 z-30 h-14 px-3.5 glass-topbar border-b flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
             aria-label="Buka menu navigasi"
             aria-expanded={mobileNavOpen}
-            className="min-h-[38px] min-w-[38px] flex items-center justify-center glass-input text-[#FAFAFA] hover:bg-white/[0.08] rounded-lg cursor-pointer shrink-0"
+            className="min-h-[36px] min-w-[36px] flex items-center justify-center btn-ghost rounded-lg cursor-pointer shrink-0"
           >
             <Menu className="w-4 h-4" />
           </button>
           <MonoDeskMark />
-          <span className="text-base font-bold tracking-tight text-[#FAFAFA] whitespace-nowrap">
+          <span className="text-sm font-semibold tracking-tight text-[#FAFAFA] whitespace-nowrap">
             MonoDesk
           </span>
           <SyncBadge
@@ -1194,48 +1236,55 @@ export default function App() {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Cari"
+            className="min-h-[36px] min-w-[36px] flex items-center justify-center btn-ghost text-[#8E8E93] hover:text-[#FAFAFA] rounded-full cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
           <PWAInstallButton compact />
           <button
             type="button"
             onClick={() => setMobileGeminiOpen(true)}
             aria-label="Buka Asisten Gemini"
-            className="min-h-[38px] px-2.5 inline-flex items-center gap-1.5 glass-input text-xs font-medium text-[#FAFAFA] hover:bg-white/[0.08] rounded-lg cursor-pointer"
+            className="min-h-[36px] px-3 inline-flex items-center gap-1.5 btn-ghost text-xs font-medium rounded-lg cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5 text-sky-300" />
+            <Sparkles className="w-3.5 h-3.5 text-[#FAFAFA]" />
             <span>Gemini</span>
           </button>
-          {user ? (
-            <button
-              type="button"
-              onClick={handleSignOut}
-              aria-label="Keluar akun"
-              className="min-h-[38px] min-w-[38px] flex items-center justify-center glass-input text-[#A1A1AA] hover:text-[#FAFAFA] rounded-lg cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-            </button>
-          ) : (
-            <GoogleSignInButton onClick={handleSignIn} loading={authLoading} label="Masuk" compact />
-          )}
         </div>
       </header>
 
       {/* MOBILE HAMBURGER SLIDE-OVER NAVIGATION DRAWER */}
-      {mobileNavOpen && (
-        <div
-          className="lg:hidden fixed inset-0 z-50 flex"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menu Navigasi MonoDesk"
-        >
+      <AnimatePresence>
+        {mobileNavOpen && (
           <div
-            className="fixed inset-0 bg-black/65 backdrop-blur-sm"
-            onClick={() => setMobileNavOpen(false)}
-          />
-          <aside className="relative z-10 w-[276px] max-w-[82vw] h-full glass-modal border-r border-white/12 flex flex-col">
-            <div className="px-4 py-3.5 border-b glass-divider flex items-center justify-between gap-2">
+            className="lg:hidden fixed inset-0 z-50 flex"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu Navigasi MonoDesk"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className="fixed inset-0 bg-black/60 backdrop-blur-md"
+              onClick={() => setMobileNavOpen(false)}
+            />
+            <motion.aside
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', stiffness: 380, damping: 36 }}
+              className="relative z-10 w-[264px] max-w-[82vw] h-full glass-nav border-r flex flex-col"
+            >
+            <div className="h-14 px-4 border-b glass-divider flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <MonoDeskMark />
-                <span className="text-base font-bold tracking-tight text-[#FAFAFA]">MonoDesk</span>
+                <span className="text-sm font-semibold tracking-tight text-[#FAFAFA]">MonoDesk</span>
                 <SyncBadge
                   syncState={syncState}
                   pendingCount={pendingCount}
@@ -1248,20 +1297,20 @@ export default function App() {
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
                 aria-label="Tutup menu"
-                className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-lg cursor-pointer"
+                className="min-h-[34px] min-w-[34px] flex items-center justify-center text-[#8E8E93] hover:text-[#FAFAFA] rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3">
+            <div className="p-3.5">
               <button
                 type="button"
                 onClick={() => {
                   setMobileNavOpen(false);
                   setQuickAddOpen(true);
                 }}
-                className="w-full min-h-[42px] px-3 inline-flex items-center justify-center gap-2 text-xs font-semibold bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] active:scale-[0.98] rounded-lg transition-all cursor-pointer"
+                className="w-full min-h-[40px] px-3 inline-flex items-center justify-center gap-2 text-xs btn-primary active:scale-[0.98] rounded-lg cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Aksi Cepat</span>
@@ -1280,13 +1329,13 @@ export default function App() {
                       setSection(item.id);
                       setMobileNavOpen(false);
                     }}
-                    className={`w-full min-h-[44px] px-3 flex items-center gap-3 text-sm font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+                    className={`w-full min-h-[42px] px-3 flex items-center gap-3 text-xs font-medium rounded-lg border transition-all whitespace-nowrap cursor-pointer ${
                       active
-                        ? 'bg-white/[0.09] text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
-                        : 'text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-white/[0.04]'
+                        ? 'glass-pill-active'
+                        : 'text-[#8E8E93] border-transparent hover:text-[#FAFAFA] hover:bg-white/[0.05]'
                     }`}
                   >
-                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-sky-300' : 'text-[#71717A]'}`} />
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#FAFAFA]' : 'text-[#8E8E93]'}`} />
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
@@ -1297,52 +1346,43 @@ export default function App() {
               <PWAInstallButton />
 
               {user ? (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-[#FAFAFA] truncate">
-                        {user.displayName || 'Pengguna'}
-                      </p>
-                      <p className="text-[11px] text-[#71717A] truncate">{user.email}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileNavOpen(false);
-                        void handleSignOut();
-                      }}
-                      aria-label="Keluar"
-                      className="p-1.5 text-[#A1A1AA] hover:text-[#FAFAFA] glass-input rounded-lg cursor-pointer shrink-0"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                    </button>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-[#FAFAFA] truncate">
+                      {user.displayName || 'Firman Pratama'}
+                    </p>
+                    <p className="text-[11px] text-[#8E8E93] truncate">{user.email}</p>
                   </div>
-                  {isPreviewMode && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileNavOpen(false);
-                        void handleConnectGoogle();
-                      }}
-                      disabled={authLoading}
-                      className="w-full py-1.5 text-[11px] font-medium glass-input text-[#FAFAFA] hover:bg-white/[0.08] rounded-lg cursor-pointer"
-                    >
-                      Aktifkan Workspace
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileNavOpen(false);
+                      void handleSignOut();
+                    }}
+                    aria-label="Keluar"
+                    className="p-1.5 text-[#8E8E93] hover:text-[#FAFAFA] btn-ghost rounded-lg cursor-pointer shrink-0"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               ) : (
-                <GoogleSignInButton
-                  onClick={() => {
-                    setMobileNavOpen(false);
-                    void handleSignIn();
-                  }}
-                  loading={authLoading}
-                  label="Masuk Google"
-                />
+                <div className="space-y-2.5">
+                  <div className="px-3 py-2 bento-card-nested rounded-lg">
+                    <p className="text-xs font-medium text-[#FAFAFA] truncate">Firman Pratama</p>
+                    <p className="text-[11px] text-[#8E8E93] truncate">Mode Lokal</p>
+                  </div>
+                  <GoogleSignInButton
+                    onClick={() => {
+                      setMobileNavOpen(false);
+                      void handleSignIn();
+                    }}
+                    loading={authLoading}
+                    label="Masuk Google"
+                  />
+                </div>
               )}
 
-              <div className="pt-1 flex items-center justify-between gap-2 text-[11px] text-[#71717A]">
+              <div className="pt-1 flex items-center justify-between gap-2 text-[11px] text-[#52525B]">
                 <button
                   type="button"
                   onClick={() => {
@@ -1378,47 +1418,66 @@ export default function App() {
                 </button>
               </div>
             </div>
-          </aside>
+          </motion.aside>
         </div>
-      )}
+        )}
+      </AnimatePresence>
 
       {/* MAIN CONTENT VIEWPORT */}
       <main
-        className={`flex-1 min-w-0 lg:pl-[248px] transition-all ${
-          desktopGeminiOpen ? 'lg:pr-[380px]' : ''
+        className={`relative z-10 flex-1 min-w-0 lg:pl-[240px] transition-all ${
+          desktopGeminiOpen ? 'lg:pr-[336px]' : ''
         }`}
       >
-        {/* Desktop Top Utility Bar */}
-        <div className="hidden lg:flex sticky top-0 z-20 h-[52px] items-center justify-between gap-8 px-8 border-b glass-nav">
-          <div className="flex items-center gap-2 text-xs min-w-0">
-            <span className="text-[#71717A]">MonoDesk</span>
-            <span className="text-[#52525B]" aria-hidden="true">/</span>
-            <span className="font-medium text-[#E4E4E7] truncate">{activeNavItem.label}</span>
+        {/* Desktop Top Utility Bar (56px / h-14) */}
+        <div className="hidden lg:flex sticky top-0 z-20 h-14 items-center justify-between gap-6 px-6 glass-topbar border-b">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="text-xs font-mono text-[#52525B]" aria-hidden="true">/</span>
+            <span className="text-sm font-semibold tracking-tight text-[#FAFAFA] truncate">
+              {activeNavItem.label}
+            </span>
+            <span className="text-xs text-[#52525B]" aria-hidden="true">·</span>
+            <span className="text-xs font-mono tabular-nums text-[#8E8E93] whitespace-nowrap">
+              {todayLabel}
+            </span>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             {pendingCount > 0 && isOnline && user && (
               <button
                 type="button"
                 onClick={() => void runQueueFlush()}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs glass-input rounded-lg text-[#FAFAFA] hover:bg-white/[0.08] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs btn-ghost rounded-lg cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
-                <span>Sinkronkan ({pendingCount})</span>
+                <span className="font-mono tabular-nums">Sinkronkan ({pendingCount})</span>
               </button>
             )}
             <button
               type="button"
+              onClick={() => setSearchOpen(true)}
+              className="min-h-[34px] w-56 px-3.5 inline-flex items-center justify-between gap-2 text-xs glass-well hover:border-white/[0.20] rounded-full text-[#8E8E93] cursor-pointer transition-all"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Search className="w-3.5 h-3.5 text-[#8E8E93]" />
+                <span>Search...</span>
+              </span>
+              <kbd className="text-[10px] font-mono tabular-nums text-[#FAFAFA]/80 px-1.5 py-0.5 glass-chip rounded-full">
+                Cmd+K
+              </kbd>
+            </button>
+            <button
+              type="button"
               onClick={() => setDesktopGeminiOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium glass-input hover:bg-white/[0.08] rounded-lg text-[#FAFAFA] cursor-pointer"
+              className="min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium btn-ghost rounded-lg cursor-pointer whitespace-nowrap"
             >
               {desktopGeminiOpen ? (
                 <>
-                  <PanelRightClose className="w-3.5 h-3.5 text-sky-300" />
+                  <PanelRightClose className="w-3.5 h-3.5 text-[#FAFAFA]" />
                   <span>Tutup Gemini</span>
                 </>
               ) : (
                 <>
-                  <PanelRightOpen className="w-3.5 h-3.5 text-sky-300" />
+                  <PanelRightOpen className="w-3.5 h-3.5 text-[#FAFAFA]" />
                   <span>Asisten Gemini</span>
                 </>
               )}
@@ -1426,33 +1485,29 @@ export default function App() {
           </div>
         </div>
 
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7 pb-28 lg:pb-14">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={section}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: 10, scale: 0.994 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.994 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             >
               {section === 'today' && (
                 <TodayHubView
                   isAuthenticated={Boolean(user)}
-                  aiConsentAccepted={aiConsentAccepted}
-                  onAcceptAiConsent={handleAcceptAiConsent}
                   onSignIn={() => void handleSignIn()}
                   events={events}
                   tasks={tasks}
+                  routines={routines}
                   isPreviewMode={isPreviewMode}
                   loadingGoogle={loadingGoogle}
                   briefing={briefing}
                   briefingLoading={briefingLoading}
                   briefingError={briefingError}
-                  onRefreshBriefing={() => void handleRefreshBriefing()}
+                  onRefreshBriefing={() => requestGeminiConsent(() => void handleRefreshBriefing())}
                   onQuickAddTask={(title) => handleAddTask({ title, due: getTodayISO() })}
-                  onQuickAddEvent={(summary, startTime, endTime) =>
-                    handleAddEvent({ summary, date: getTodayISO(), startTime, endTime })
-                  }
                   onToggleTask={handleToggleTask}
                   onRequestDeleteTask={handleRequestDeleteTask}
                   onRequestEditEvent={setEditingEvent}
@@ -1529,48 +1584,20 @@ export default function App() {
       </main>
 
       {/* DESKTOP RIGHT GEMINI DRAWER */}
-      {desktopGeminiOpen && (
-        <aside className="hidden lg:block lg:w-[380px] lg:fixed lg:inset-y-0 lg:right-0 border-l glass-nav z-30">
-          <GeminiAssistantPanel
-            isAuthenticated={Boolean(user)}
-            aiConsentAccepted={aiConsentAccepted}
-            onAcceptAiConsent={handleAcceptAiConsent}
-            onSignIn={() => void handleSignIn()}
-            context={geminiContext}
-            briefing={briefing}
-            briefingLoading={briefingLoading}
-            briefingError={briefingError}
-            onRefreshBriefing={() => void handleRefreshBriefing()}
-            onSaveProposal={handleSaveGeminiProposal}
-            onSaveSuggestedTasks={handleSaveSuggestedTasks}
-            onRequestSaveEmailDraft={handleRequestSaveGmailDraft}
-            targetEmailForDraft={targetEmailForDraft}
-            onClearTargetEmail={() => setTargetEmailForDraft(null)}
-            chatMessages={chatMessages}
-            chatMode={chatMode}
-            onChatModeChange={setChatMode}
-            chatLoading={chatLoading}
-            chatError={chatError}
-            canRetryChat={Boolean(lastFailedChat)}
-            onSendChat={handleSendAssistantChat}
-            onRetryChat={handleRetryAssistantChat}
-            onClearChat={handleClearAssistantChat}
-          />
-        </aside>
-      )}
-
-      {/* MOBILE GEMINI SHEET (KEPT CLEAR OF BOTTOM-RIGHT HOSTING WATERMARK) */}
-      {mobileGeminiOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex flex-col justify-end p-2 pb-16">
-          <div className="h-[80dvh] w-full glass-modal rounded-2xl overflow-hidden flex flex-col">
+      <AnimatePresence>
+        {desktopGeminiOpen && (
+          <motion.aside
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 24 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="hidden lg:block lg:w-[336px] lg:fixed lg:inset-y-0 lg:right-0 glass-nav border-l z-30"
+          >
             <GeminiAssistantPanel
               isAuthenticated={Boolean(user)}
               aiConsentAccepted={aiConsentAccepted}
-              onAcceptAiConsent={handleAcceptAiConsent}
-              onSignIn={() => {
-                setMobileGeminiOpen(false);
-                void handleSignIn();
-              }}
+              onRequestConsent={requestGeminiConsent}
+              onSignIn={() => void handleSignIn()}
               context={geminiContext}
               briefing={briefing}
               briefingLoading={briefingLoading}
@@ -1590,21 +1617,96 @@ export default function App() {
               onSendChat={handleSendAssistantChat}
               onRetryChat={handleRetryAssistantChat}
               onClearChat={handleClearAssistantChat}
-              onCloseMobile={() => setMobileGeminiOpen(false)}
             />
-          </div>
-        </div>
-      )}
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      {/* MOBILE GEMINI SHEET (KEPT CLEAR OF BOTTOM-RIGHT HOSTING WATERMARK) */}
+      <AnimatePresence>
+        {mobileGeminiOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex flex-col justify-end p-2 pb-16"
+          >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', stiffness: 380, damping: 36 }}
+              className="h-[80dvh] w-full glass-modal rounded-[14px] overflow-hidden flex flex-col"
+            >
+              <GeminiAssistantPanel
+                isAuthenticated={Boolean(user)}
+                aiConsentAccepted={aiConsentAccepted}
+                onRequestConsent={requestGeminiConsent}
+                onSignIn={() => {
+                  setMobileGeminiOpen(false);
+                  void handleSignIn();
+                }}
+                context={geminiContext}
+                briefing={briefing}
+                briefingLoading={briefingLoading}
+                briefingError={briefingError}
+                onRefreshBriefing={() => void handleRefreshBriefing()}
+                onSaveProposal={handleSaveGeminiProposal}
+                onSaveSuggestedTasks={handleSaveSuggestedTasks}
+                onRequestSaveEmailDraft={handleRequestSaveGmailDraft}
+                targetEmailForDraft={targetEmailForDraft}
+                onClearTargetEmail={() => setTargetEmailForDraft(null)}
+                chatMessages={chatMessages}
+                chatMode={chatMode}
+                onChatModeChange={setChatMode}
+                chatLoading={chatLoading}
+                chatError={chatError}
+                canRetryChat={Boolean(lastFailedChat)}
+                onSendChat={handleSendAssistantChat}
+                onRetryChat={handleRetryAssistantChat}
+                onClearChat={handleClearAssistantChat}
+                onCloseMobile={() => setMobileGeminiOpen(false)}
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* MOBILE ONE-HANDED QUICK ACTION (+) BUTTON (RAISED CLEAR OF BOTTOM-RIGHT WATERMARK) */}
       <button
         type="button"
         onClick={() => setQuickAddOpen(true)}
         aria-label="Aksi Cepat"
-        className="lg:hidden fixed right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+4.25rem)] z-40 h-12 w-12 rounded-full bg-[#FAFAFA]/95 backdrop-blur-md text-[#090A0F] border border-white/30 shadow-2xl flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+        className="lg:hidden fixed right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+4.25rem)] z-40 h-12 w-12 rounded-full btn-primary border border-white/[0.12] shadow-2xl flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
       >
         <Plus className="w-5 h-5" />
       </button>
+
+      {/* COMMAND SEARCH MODAL (Cmd+K) */}
+      <CommandSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onNavigate={(nextSection) => setSection(nextSection)}
+        onOpenQuickAdd={() => setQuickAddOpen(true)}
+        events={events}
+        tasks={tasks}
+        notes={notes}
+        projects={projects}
+        transactions={transactions}
+      />
+
+      {/* SINGLE GEMINI CONSENT MODAL */}
+      <GeminiConsentModal
+        open={Boolean(pendingConsentAction)}
+        onAccept={() => {
+          handleAcceptAiConsent();
+          const fn = pendingConsentAction;
+          setPendingConsentAction(null);
+          if (fn) fn();
+        }}
+        onCancel={() => setPendingConsentAction(null)}
+      />
 
       {/* QUICK ADD MODAL */}
       <QuickAddModal
@@ -1698,14 +1800,22 @@ export default function App() {
       />
 
       {/* TOAST FEEDBACK */}
-      {toast && (
-        <div
-          role="status"
-          className="fixed top-16 lg:top-auto lg:bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-[min(92vw,32rem)] px-4 py-2.5 glass-modal text-[#FAFAFA] text-xs rounded-xl text-center leading-relaxed"
-        >
-          {toast}
-        </div>
-      )}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key={toast}
+            role="status"
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="fixed top-16 lg:top-auto lg:bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-[min(92vw,32rem)] px-4 py-2.5 glass-modal text-[#FAFAFA] text-xs rounded-xl text-center leading-relaxed"
+          >
+            {toast}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }

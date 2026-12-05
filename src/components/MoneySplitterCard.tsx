@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Check, Copy, Landmark, PiggyBank, RotateCcw, Split, Target, Wallet } from 'lucide-react';
 import { formatCompactIDR, formatIDR } from '../utils/formatters';
 import {
@@ -27,34 +28,26 @@ const ACCOUNT_VISUALS: Record<
     icon: React.ComponentType<{ className?: string }>;
     barClass: string;
     dotClass: string;
-    iconBoxClass: string;
-    topGlowClass: string;
     pctTextClass: string;
   }
 > = {
   dana: {
     icon: Wallet,
-    barClass: 'bg-sky-400/90',
-    dotClass: 'bg-sky-400',
-    iconBoxClass: 'bg-sky-400/12 border-sky-400/25 text-sky-300',
-    topGlowClass: 'from-sky-400/60 via-sky-400/20 to-transparent',
-    pctTextClass: 'text-sky-300',
+    barClass: 'bg-white shadow-[0_0_8px_rgba(255,255,255,0.45)]',
+    dotClass: 'bg-white',
+    pctTextClass: 'text-[#FAFAFA]',
   },
   livin: {
     icon: Landmark,
-    barClass: 'bg-amber-400/90',
-    dotClass: 'bg-amber-400',
-    iconBoxClass: 'bg-amber-400/12 border-amber-400/25 text-amber-300',
-    topGlowClass: 'from-amber-400/60 via-amber-400/20 to-transparent',
-    pctTextClass: 'text-amber-300',
+    barClass: 'bg-white/60',
+    dotClass: 'bg-white/60',
+    pctTextClass: 'text-[#FAFAFA]/80',
   },
   seabank: {
     icon: PiggyBank,
-    barClass: 'bg-emerald-400/90',
-    dotClass: 'bg-emerald-400',
-    iconBoxClass: 'bg-emerald-400/12 border-emerald-400/25 text-emerald-300',
-    topGlowClass: 'from-emerald-400/60 via-emerald-400/20 to-transparent',
-    pctTextClass: 'text-emerald-300',
+    barClass: 'bg-white/30',
+    dotClass: 'bg-white/35',
+    pctTextClass: 'text-[#8E8E93]',
   },
 };
 
@@ -231,42 +224,59 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
   );
 
   return (
-    <section
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
       aria-label="Pembagi Dana 3 Rekening"
-      className="glass-surface-elevated rounded-2xl p-5 sm:p-6 space-y-5"
+      className="bento-card p-6 space-y-5"
     >
       {/* Header & Mode Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b glass-divider">
         <div className="flex items-center gap-2.5">
-          <Split className="w-4 h-4 text-sky-300 shrink-0" />
-          <h2 className="text-base font-semibold tracking-tight text-[#FAFAFA]">
+          <Split className="w-4 h-4 text-[#FAFAFA] shrink-0" />
+          <h2 className="text-sm font-semibold tracking-tight text-[#FAFAFA]">
             Money Splitter
           </h2>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="inline-flex p-0.5 glass-input rounded-lg">
+          <div className="inline-flex p-1 glass-well rounded-lg">
             <button
               type="button"
               onClick={() => handleModeSwitch('percentage')}
-              className={`min-h-[34px] px-3 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`relative min-h-[32px] px-3 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 state.mode === 'percentage'
-                  ? 'bg-[#FAFAFA] text-[#090A0F]'
-                  : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  ? 'text-[#FAFAFA]'
+                  : 'text-[#8E8E93] hover:text-[#FAFAFA]'
               }`}
             >
-              Persentase
+              {state.mode === 'percentage' && (
+                <motion.span
+                  layoutId="splitter-mode-pill"
+                  transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                  className="absolute inset-0 glass-pill-active rounded-md pointer-events-none"
+                />
+              )}
+              <span className="relative z-10">Persentase</span>
             </button>
             <button
               type="button"
               onClick={() => handleModeSwitch('manual')}
-              className={`min-h-[34px] px-3 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`relative min-h-[32px] px-3 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 state.mode === 'manual'
-                  ? 'bg-[#FAFAFA] text-[#090A0F]'
-                  : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  ? 'text-[#FAFAFA]'
+                  : 'text-[#8E8E93] hover:text-[#FAFAFA]'
               }`}
             >
-              Manual
+              {state.mode === 'manual' && (
+                <motion.span
+                  layoutId="splitter-mode-pill"
+                  transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                  className="absolute inset-0 glass-pill-active rounded-md pointer-events-none"
+                />
+              )}
+              <span className="relative z-10">Manual</span>
             </button>
           </div>
           <button
@@ -274,7 +284,7 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
             onClick={handleReset}
             title="Reset pengaturan"
             aria-label="Reset kalkulator pembagi dana"
-            className="min-h-[36px] min-w-[36px] flex items-center justify-center glass-input rounded-lg text-[#A1A1AA] hover:text-[#FAFAFA] cursor-pointer"
+            className="min-h-[36px] min-w-[36px] flex items-center justify-center btn-ghost rounded-lg text-[#8E8E93] hover:text-[#FAFAFA] cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -287,16 +297,16 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="splitter-incoming-amount"
-              className="text-xs font-medium text-[#A1A1AA]"
+              className="text-xs font-medium text-[#8E8E93]"
             >
               Uang Masuk
             </label>
-            <span className="text-xs font-mono tabular-nums text-[#71717A]">
+            <span className="text-xs font-mono tabular-nums text-[#8E8E93]">
               {formatIDR(state.incomingAmount)}
             </span>
           </div>
           <div className="relative">
-            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono text-[#71717A]">
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono text-[#52525B]">
               Rp
             </span>
             <input
@@ -306,7 +316,7 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
               value={state.incomingAmount === 0 ? '' : String(state.incomingAmount)}
               onChange={(e) => handleIncomingChange(e.target.value)}
               placeholder="300000"
-              className="w-full min-h-[48px] pl-10 pr-3.5 glass-input rounded-xl text-xl font-mono font-semibold tabular-nums text-[#FAFAFA] placeholder:text-[#52525B]"
+              className="w-full min-h-[46px] pl-10 pr-3.5 glass-input rounded-xl text-xl font-mono font-semibold tabular-nums text-[#FAFAFA] placeholder:text-[#52525B]"
             />
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -322,10 +332,10 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
                       incomingAmount: presetAmt,
                     }))
                   }
-                  className={`px-2.5 py-1 text-[11px] font-mono tabular-nums rounded-md transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 text-[11px] font-mono tabular-nums rounded-md transition-all cursor-pointer ${
                     selected
-                      ? 'bg-[#FAFAFA] text-[#090A0F] font-medium'
-                      : 'bg-white/[0.04] text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-white/[0.08]'
+                      ? 'btn-primary'
+                      : 'glass-chip text-[#8E8E93] hover:text-[#FAFAFA]'
                   }`}
                 >
                   {formatCompactIDR(presetAmt)}
@@ -337,14 +347,14 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
 
         <div className="lg:col-span-7 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[#A1A1AA]">
+            <span className="text-xs font-medium text-[#8E8E93]">
               {state.mode === 'percentage' ? 'Preset Rasio' : 'Rasio Otomatis'}
             </span>
             {state.mode === 'percentage' ? (
               <div className="flex items-center gap-2 text-xs font-mono tabular-nums">
                 <span
                   className={
-                    percentageResult.isExact100 ? 'text-emerald-300' : 'text-amber-300'
+                    percentageResult.isExact100 ? 'text-[#FAFAFA]' : 'text-[#8E8E93]'
                   }
                 >
                   {percentageResult.totalPercentage}%
@@ -353,7 +363,7 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
                   <button
                     type="button"
                     onClick={handleNormalizeTo100}
-                    className="font-sans text-[11px] underline underline-offset-4 text-[#FAFAFA] hover:text-[#D4D4D8] cursor-pointer"
+                    className="font-sans text-[11px] underline underline-offset-4 text-[#FAFAFA] hover:text-[#8E8E93] cursor-pointer"
                   >
                     Jadikan 100%
                   </button>
@@ -363,7 +373,7 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
               <button
                 type="button"
                 onClick={handleSyncManualFromPercentage}
-                className="text-[11px] underline underline-offset-4 text-[#A1A1AA] hover:text-[#FAFAFA] cursor-pointer"
+                className="text-[11px] underline underline-offset-4 text-[#8E8E93] hover:text-[#FAFAFA] cursor-pointer"
               >
                 Pakai rasio {state.percentages.dana}/{state.percentages.livin}/
                 {state.percentages.seabank}
@@ -379,10 +389,10 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
                   key={preset.id}
                   type="button"
                   onClick={() => handleApplyPreset(preset.percentages)}
-                  className={`min-h-[38px] px-3.5 text-xs font-mono tabular-nums rounded-lg border transition-colors cursor-pointer ${
+                  className={`min-h-[38px] px-3.5 text-xs font-mono tabular-nums rounded-lg border transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#FAFAFA] text-[#090A0F] border-[#FAFAFA] font-medium'
-                      : 'border-white/10 bg-white/[0.03] text-[#E4E4E7] hover:bg-white/[0.08]'
+                      ? 'btn-primary'
+                      : 'btn-ghost'
                   }`}
                 >
                   {preset.label}
@@ -391,14 +401,14 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#A1A1AA] font-mono tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#8E8E93] font-mono tabular-nums">
             <span>
               Terbagi <strong className="text-[#FAFAFA]">{formatIDR(allocatedTotal)}</strong>
             </span>
             {remainingAmount !== 0 && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className={remainingAmount > 0 ? 'text-amber-300' : 'text-red-400'}>
+                <span className="text-[#FAFAFA]">
                   {remainingAmount > 0
                     ? `Sisa ${formatIDR(remainingAmount)}`
                     : `Lebih ${formatIDR(Math.abs(remainingAmount))}`}
@@ -411,7 +421,7 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
 
       {/* Sleek Segmented Ratio Bar */}
       <div
-        className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden flex gap-0.5"
+        className="h-1.5 w-full rounded-full glass-well overflow-hidden flex gap-0.5"
         role="img"
         aria-label={`Proporsi DANA ${activePercentages.dana}%, Livin ${activePercentages.livin}%, SeaBank ${activePercentages.seabank}%`}
       >
@@ -431,8 +441,8 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
         })}
       </div>
 
-      {/* Unified 3-Account Architectural Grid (Hairline Divided) */}
-      <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x glass-divider overflow-hidden">
+      {/* 3-Account Nested Grid (#141414) */}
+      <div className="bento-card-nested grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/[0.07] overflow-hidden">
         {SPLITTER_ACCOUNTS.map((account) => {
           const amount = activeAmounts[account.id];
           const pct = activePercentages[account.id];
@@ -443,7 +453,7 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
           return (
             <div
               key={account.id}
-              className="p-4 sm:p-5 flex flex-col justify-between gap-4 hover:bg-white/[0.02] transition-colors"
+              className="p-5 flex flex-col justify-between gap-4 hover:bg-white/[0.03] transition-colors"
             >
               <div className="space-y-3">
                 {/* Account Title & Percentage */}
@@ -479,13 +489,13 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
                       onChange={(e) => handlePercentageChange(account.id, e.target.value)}
                       className="w-full min-h-[38px] px-3 pr-8 glass-input rounded-lg text-xs font-mono tabular-nums text-[#FAFAFA]"
                     />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-[#71717A]">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-[#52525B]">
                       %
                     </span>
                   </div>
                 ) : (
                   <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-[#71717A]">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-[#52525B]">
                       Rp
                     </span>
                     <input
@@ -511,25 +521,47 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
                 type="button"
                 onClick={() => void handleCopyNominal(account.id, amount)}
                 disabled={amount <= 0}
-                className={`w-full min-h-[38px] px-3 inline-flex items-center justify-center gap-2 text-xs font-medium rounded-lg border transition-all active:scale-[0.98] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
-                  isCopied
-                    ? 'bg-emerald-400/15 text-emerald-300 border-emerald-400/35'
-                    : 'border-white/10 bg-white/[0.04] text-[#FAFAFA] hover:bg-white/[0.1] hover:border-white/20'
+                className={`w-full min-h-[38px] px-3 inline-flex items-center justify-center gap-2 text-xs font-medium rounded-lg transition-all active:scale-[0.98] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                  isCopied ? 'btn-primary' : 'btn-ghost'
                 }`}
               >
-                {isCopied ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Tersalin</span>
-                  </>
-                ) : hasCopyError ? (
-                  <span>Gagal</span>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Salin</span>
-                  </>
-                )}
+                <AnimatePresence mode="wait" initial={false}>
+                  {isCopied ? (
+                    <motion.span
+                      key="copied"
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{ duration: 0.14 }}
+                      className="inline-flex items-center gap-1.5"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Tersalin</span>
+                    </motion.span>
+                  ) : hasCopyError ? (
+                    <motion.span
+                      key="error"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.14 }}
+                    >
+                      Gagal
+                    </motion.span>
+                  ) : (
+                    <motion.span
+                      key="copy"
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{ duration: 0.14 }}
+                      className="inline-flex items-center gap-1.5"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Salin</span>
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </button>
             </div>
           );
@@ -537,7 +569,7 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
       </div>
 
       {/* Footer Note & Record to Savings */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[11px] text-[#71717A]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[11px] text-[#8E8E93]">
         <span>Transfer dilakukan manual ke tiap rekening.</span>
 
         {onRecordSplitToSavings && (
@@ -549,26 +581,40 @@ export const MoneySplitterCard: React.FC<MoneySplitterCardProps> = ({
               setRecordedToSavings(true);
               window.setTimeout(() => setRecordedToSavings(false), 2000);
             }}
-            className={`min-h-[36px] px-3.5 inline-flex items-center justify-center gap-2 text-xs font-medium rounded-lg border transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
-              recordedToSavings
-                ? 'bg-emerald-400/15 text-emerald-300 border-emerald-400/35'
-                : 'border-white/12 bg-white/[0.05] text-[#FAFAFA] hover:bg-white/[0.1]'
+            className={`min-h-[36px] px-3.5 inline-flex items-center justify-center gap-2 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+              recordedToSavings ? 'btn-primary' : 'btn-ghost'
             }`}
           >
-            {recordedToSavings ? (
-              <>
-                <Check className="w-3.5 h-3.5" />
-                <span>Masuk ke Tabungan</span>
-              </>
-            ) : (
-              <>
-                <Target className="w-3.5 h-3.5 text-emerald-300" />
-                <span>Catat ke Target Tabungan</span>
-              </>
-            )}
+            <AnimatePresence mode="wait" initial={false}>
+              {recordedToSavings ? (
+                <motion.span
+                  key="saved"
+                  initial={{ opacity: 0, scale: 0.92 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.92 }}
+                  transition={{ duration: 0.14 }}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Masuk ke Tabungan</span>
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="record"
+                  initial={{ opacity: 0, scale: 0.92 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.92 }}
+                  transition={{ duration: 0.14 }}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <Target className="w-3.5 h-3.5 text-[#FAFAFA]" />
+                  <span>Catat ke Target Tabungan</span>
+                </motion.span>
+              )}
+            </AnimatePresence>
           </button>
         )}
       </div>
-    </section>
+    </motion.section>
   );
 };

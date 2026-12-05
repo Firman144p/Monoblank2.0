@@ -55,31 +55,31 @@ export const LegalPrivacyModal: React.FC<LegalPrivacyModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 pb-16 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md glass-overlay-fade flex items-center justify-center p-3 pb-16 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Privasi, Ketentuan, dan Kelola Data MonoDesk"
     >
-      <div className="w-full max-w-2xl max-h-[85dvh] glass-modal rounded-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-2xl max-h-[85dvh] glass-modal rounded-[14px] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-4 py-3.5 border-b glass-divider flex items-center justify-between gap-2 shrink-0">
+        <div className="px-5 py-4 border-b glass-divider flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#FAFAFA]" />
-            <h2 className="text-sm font-semibold text-[#FAFAFA]">Privasi, Ketentuan & Data</h2>
+            <h2 className="text-sm font-semibold text-[#FAFAFA]">Privasi, Ketentuan &amp; Data</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup jendela privasi"
-            className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-lg cursor-pointer"
+            className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#8E8E93] hover:text-[#FAFAFA] rounded-lg cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="px-4 pt-3 pb-2 border-b glass-divider shrink-0">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 glass-input rounded-lg">
+        <div className="px-5 pt-3.5 pb-2.5 border-b glass-divider shrink-0">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 glass-well rounded-lg">
             {(
               [
                 ['privacy', 'Kebijakan Privasi'],
@@ -92,10 +92,10 @@ export const LegalPrivacyModal: React.FC<LegalPrivacyModalProps> = ({
                 key={key}
                 type="button"
                 onClick={() => setTab(key)}
-                className={`min-h-[34px] px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[34px] px-2 text-xs font-medium rounded-md transition-all whitespace-nowrap cursor-pointer ${
                   tab === key
-                    ? 'bg-[#FAFAFA] text-[#090A0F]'
-                    : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                    ? 'glass-pill-active'
+                    : 'text-[#8E8E93] border border-transparent hover:text-[#FAFAFA]'
                 }`}
               >
                 {label}
@@ -105,11 +105,11 @@ export const LegalPrivacyModal: React.FC<LegalPrivacyModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4 text-xs text-[#D4D4D8] leading-relaxed">
+        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-4 text-xs text-[#8E8E93] leading-relaxed">
           {tab === 'privacy' && (
-            <div className="space-y-3">
-              <p className="text-[#A1A1AA] font-mono">
-                Kebijakan Privasi MonoDesk · Kepatuhan UU PDP No. 27/2022 & Google API Limited Use
+            <div className="space-y-3.5">
+              <p className="text-[#52525B] font-mono">
+                Kebijakan Privasi MonoDesk · Kepatuhan UU PDP No. 27/2022 &amp; Google API Limited Use
               </p>
               <section className="space-y-1">
                 <h3 className="text-sm font-semibold text-[#FAFAFA]">1. Data yang Diproses</h3>
@@ -124,8 +124,8 @@ export const LegalPrivacyModal: React.FC<LegalPrivacyModalProps> = ({
                 <h3 className="text-sm font-semibold text-[#FAFAFA]">2. Kepatuhan Google API Limited Use</h3>
                 <p>
                   Penggunaan dan transfer informasi yang diterima dari Google API oleh MonoDesk mematuhi{' '}
-                  <strong>Google API Services User Data Policy</strong>, termasuk persyaratan{' '}
-                  <strong>Limited Use</strong>. Token akses Google Workspace hanya disimpan di memori
+                  <strong className="text-[#FAFAFA]">Google API Services User Data Policy</strong>, termasuk persyaratan{' '}
+                  <strong className="text-[#FAFAFA]">Limited Use</strong>. Token akses Google Workspace hanya disimpan di memori
                   browser selama sesi aktif, tidak pernah dijual, tidak digunakan untuk iklan, dan tidak
                   dipakai untuk melatih model AI publik.
                 </p>
@@ -142,17 +142,17 @@ export const LegalPrivacyModal: React.FC<LegalPrivacyModalProps> = ({
               <section className="space-y-1">
                 <h3 className="text-sm font-semibold text-[#FAFAFA]">4. Hak Subjek Data (UU PDP)</h3>
                 <p>
-                  Anda berhak mengakses, memperbaiki, mengekspor (tab <strong>Kelola Data</strong>), mencabut
+                  Anda berhak mengakses, memperbaiki, mengekspor (tab <strong className="text-[#FAFAFA]">Kelola Data</strong>), mencabut
                   izin akses Google di pengaturan akun Google Anda, dan menghapus akun beserta seluruh data
-                  Anda kapan saja. Pertanyaan privasi & keamanan dapat disampaikan ke pengelola aplikasi.
+                  Anda kapan saja. Pertanyaan privasi &amp; keamanan dapat disampaikan ke pengelola aplikasi.
                 </p>
               </section>
             </div>
           )}
 
           {tab === 'terms' && (
-            <div className="space-y-3">
-              <p className="text-[#A1A1AA] font-mono">Syarat & Ketentuan Penggunaan MonoDesk</p>
+            <div className="space-y-3.5">
+              <p className="text-[#52525B] font-mono">Syarat &amp; Ketentuan Penggunaan MonoDesk</p>
               <section className="space-y-1">
                 <h3 className="text-sm font-semibold text-[#FAFAFA]">1. Ruang Lingkup Layanan</h3>
                 <p>
@@ -162,7 +162,7 @@ export const LegalPrivacyModal: React.FC<LegalPrivacyModalProps> = ({
                 </p>
               </section>
               <section className="space-y-1">
-                <h3 className="text-sm font-semibold text-[#FAFAFA]">2. Akun & Penggunaan yang Sah</h3>
+                <h3 className="text-sm font-semibold text-[#FAFAFA]">2. Akun &amp; Penggunaan yang Sah</h3>
                 <p>
                   Anda bertanggung jawab menjaga keamanan akun Google dan perangkat yang digunakan. Anda
                   dilarang menyalahgunakan endpoint API, melakukan spam otomatis, atau mengirimkan konten
@@ -179,16 +179,16 @@ export const LegalPrivacyModal: React.FC<LegalPrivacyModalProps> = ({
               </section>
               <section className="space-y-1">
                 <h3 className="text-sm font-semibold text-[#FAFAFA]">4. Hukum yang Berlaku</h3>
-                <p>Syarat & Ketentuan ini tunduk pada hukum Republik Indonesia.</p>
+                <p>Syarat &amp; Ketentuan ini tunduk pada hukum Republik Indonesia.</p>
               </section>
             </div>
           )}
 
           {tab === 'storage' && (
-            <div className="space-y-3">
-              <p className="text-[#A1A1AA] font-mono">Kebijakan Cookie & Penyimpanan Lokal</p>
+            <div className="space-y-3.5">
+              <p className="text-[#52525B] font-mono">Kebijakan Cookie &amp; Penyimpanan Lokal</p>
               <p>
-                MonoDesk <strong>tidak menggunakan cookie pelacak iklan maupun analytics pihak ketiga</strong>.
+                MonoDesk <strong className="text-[#FAFAFA]">tidak menggunakan cookie pelacak iklan maupun analytics pihak ketiga</strong>.
               </p>
               <ul className="list-disc pl-5 space-y-1.5">
                 <li>
@@ -209,33 +209,33 @@ export const LegalPrivacyModal: React.FC<LegalPrivacyModalProps> = ({
 
           {tab === 'data' && (
             <div className="space-y-4">
-              <div className="glass-subcard rounded-xl p-4 space-y-2.5">
+              <div className="bento-card-nested p-5 space-y-3">
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 text-[#FAFAFA]" />
                   <h3 className="text-sm font-semibold text-[#FAFAFA]">Ekspor Data Ruang Kerja (JSON)</h3>
                 </div>
-                <p className="text-xs text-[#A1A1AA]">
+                <p className="text-xs text-[#8E8E93]">
                   Unduh salinan catatan, rutinitas, proyek, transaksi keuangan, dan anggaran kategori Anda
                   dalam format JSON standar.
                 </p>
                 <button
                   type="button"
                   onClick={onExportData}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs btn-primary rounded-lg cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Ekspor Data Saya (.json)</span>
                 </button>
               </div>
 
-              <div className="border border-red-900/50 bg-red-950/20 rounded-xl p-4 space-y-3">
+              <div className="bento-card-nested p-5 space-y-3">
                 <div className="flex items-center gap-2">
-                  <Trash2 className="w-4 h-4 text-red-400" />
-                  <h3 className="text-sm font-semibold text-red-300">Hapus Akun & Semua Data</h3>
+                  <Trash2 className="w-4 h-4 text-[#FAFAFA]" />
+                  <h3 className="text-sm font-semibold text-[#FAFAFA]">Hapus Akun &amp; Semua Data</h3>
                 </div>
                 {isAuthenticated ? (
                   <>
-                    <p className="text-xs text-[#D4D4D8]">
+                    <p className="text-xs text-[#8E8E93]">
                       Tindakan ini bersifat permanen untuk akun{' '}
                       <span className="font-mono text-[#FAFAFA]">{userEmail || 'aktif'}</span>. Seluruh
                       catatan, rutinitas, proyek, transaksi keuangan, profil Firestore, cache lokal, dan akun
@@ -243,7 +243,7 @@ export const LegalPrivacyModal: React.FC<LegalPrivacyModalProps> = ({
                       akun Google Anda).
                     </p>
                     <div className="space-y-2">
-                      <label className="block text-[11px] text-[#A1A1AA]">
+                      <label className="block text-[11px] text-[#8E8E93]">
                         Ketik <span className="font-mono text-[#FAFAFA]">HAPUS</span> untuk konfirmasi:
                       </label>
                       <input
@@ -255,20 +255,20 @@ export const LegalPrivacyModal: React.FC<LegalPrivacyModalProps> = ({
                       />
                     </div>
                     {deleteError && (
-                      <p className="text-xs text-red-400">{deleteError}</p>
+                      <p className="text-xs text-[#FAFAFA]">{deleteError}</p>
                     )}
                     <button
                       type="button"
                       disabled={!canDelete || deleting}
                       onClick={() => void handleDelete()}
-                      className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium bg-red-600 text-white hover:bg-red-500 disabled:opacity-40 rounded-lg cursor-pointer disabled:cursor-not-allowed"
+                      className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium btn-primary disabled:opacity-40 rounded-lg cursor-pointer disabled:cursor-not-allowed"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>{deleting ? 'Menghapus Akun...' : 'Hapus Permanen Akun & Data'}</span>
                     </button>
                   </>
                 ) : (
-                  <p className="text-xs text-[#A1A1AA]">
+                  <p className="text-xs text-[#8E8E93]">
                     Anda sedang berada di Mode Preview lokal. Untuk menghapus data cloud, masuk dengan akun
                     Google terlebih dahulu.
                   </p>

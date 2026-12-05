@@ -106,25 +106,25 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-2 pb-16 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-md glass-overlay-fade p-2 pb-16 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Tambah Cepat MonoDesk"
     >
-      <div className="w-full sm:max-w-lg glass-modal rounded-2xl p-5 space-y-4 max-h-[82dvh] overflow-y-auto">
+      <div className="w-full sm:max-w-lg glass-modal rounded-[14px] p-6 space-y-5 max-h-[82dvh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-[#FAFAFA]">Aksi Cepat</h2>
           <button
             type="button"
             onClick={resetAndClose}
             aria-label="Tutup"
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#A1A1AA] hover:text-[#FAFAFA] rounded-lg cursor-pointer"
+            className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#8E8E93] hover:text-[#FAFAFA] rounded-lg cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex items-center gap-1 p-1 glass-input rounded-lg overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 glass-well rounded-lg overflow-x-auto">
           {(
             [
               ['task', 'Task'],
@@ -138,10 +138,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`flex-1 min-h-[36px] px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`flex-1 min-h-[34px] px-2.5 text-xs font-medium rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 tab === key
-                  ? 'bg-[#FAFAFA] text-[#090A0F]'
-                  : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  ? 'glass-pill-active'
+                  : 'text-[#8E8E93] border border-transparent hover:text-[#FAFAFA]'
               }`}
             >
               {label}
@@ -149,7 +149,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           ))}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           {tab === 'finance' ? (
             <>
               <div className="grid grid-cols-2 gap-2">
@@ -159,10 +159,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                     setTxType('expense');
                     setCategory(DEFAULT_EXPENSE_CATEGORIES[0]);
                   }}
-                  className={`min-h-[40px] text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                  className={`min-h-[38px] text-xs font-medium rounded-lg border transition-all cursor-pointer ${
                     txType === 'expense'
-                      ? 'bg-[#FAFAFA] text-[#090A0F] border-[#FAFAFA]'
-                      : 'glass-input text-[#A1A1AA] hover:text-[#FAFAFA]'
+                      ? 'btn-primary'
+                      : 'btn-ghost text-[#8E8E93]'
                   }`}
                 >
                   Pengeluaran
@@ -173,10 +173,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                     setTxType('income');
                     setCategory(DEFAULT_INCOME_CATEGORIES[0]);
                   }}
-                  className={`min-h-[40px] text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                  className={`min-h-[38px] text-xs font-medium rounded-lg border transition-all cursor-pointer ${
                     txType === 'income'
-                      ? 'bg-[#FAFAFA] text-[#090A0F] border-[#FAFAFA]'
-                      : 'glass-input text-[#A1A1AA] hover:text-[#FAFAFA]'
+                      ? 'btn-primary'
+                      : 'btn-ghost text-[#8E8E93]'
                   }`}
                 >
                   Pemasukan
@@ -184,7 +184,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-[#A1A1AA] mb-1">Nominal (IDR)</label>
+                  <label className="block text-xs text-[#8E8E93] mb-1">Nominal (IDR)</label>
                   <input
                     type="number"
                     min="1"
@@ -196,7 +196,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-[#A1A1AA] mb-1">Kategori</label>
+                  <label className="block text-xs text-[#8E8E93] mb-1">Kategori</label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
@@ -212,16 +212,16 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-[#A1A1AA] mb-1">Tanggal</label>
+                  <label className="block text-xs text-[#8E8E93] mb-1">Tanggal</label>
                   <input
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm font-mono text-[#FAFAFA]"
+                    className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm font-mono tabular-nums text-[#FAFAFA]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-[#A1A1AA] mb-1">Catatan singkat</label>
+                  <label className="block text-xs text-[#8E8E93] mb-1">Catatan singkat</label>
                   <input
                     type="text"
                     value={details}
@@ -235,7 +235,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           ) : (
             <>
               <div>
-                <label className="block text-xs text-[#A1A1AA] mb-1">
+                <label className="block text-xs text-[#8E8E93] mb-1">
                   {tab === 'note' ? 'Judul catatan' : tab === 'event' ? 'Nama jadwal' : tab === 'project' ? 'Nama proyek / tugas besar' : 'Nama tugas'}
                 </label>
                 <input
@@ -251,39 +251,39 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               {(tab === 'task' || tab === 'event' || tab === 'project') && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs text-[#A1A1AA] mb-1">Tanggal</label>
+                    <label className="block text-xs text-[#8E8E93] mb-1">Tanggal</label>
                     <input
                       type="date"
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
-                      className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm font-mono text-[#FAFAFA]"
+                      className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm font-mono tabular-nums text-[#FAFAFA]"
                     />
                   </div>
                   {tab === 'event' && (
                     <>
                       <div>
-                        <label className="block text-xs text-[#A1A1AA] mb-1">Mulai</label>
+                        <label className="block text-xs text-[#8E8E93] mb-1">Mulai</label>
                         <input
                           type="time"
                           value={startTime}
                           onChange={(e) => setStartTime(e.target.value)}
-                          className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm font-mono text-[#FAFAFA]"
+                          className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm font-mono tabular-nums text-[#FAFAFA]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs text-[#A1A1AA] mb-1">Selesai</label>
+                        <label className="block text-xs text-[#8E8E93] mb-1">Selesai</label>
                         <input
                           type="time"
                           value={endTime}
                           onChange={(e) => setEndTime(e.target.value)}
-                          className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm font-mono text-[#FAFAFA]"
+                          className="w-full min-h-[42px] px-3 glass-input rounded-lg text-sm font-mono tabular-nums text-[#FAFAFA]"
                         />
                       </div>
                     </>
                   )}
                   {tab === 'project' && (
                     <div className="sm:col-span-2">
-                      <label className="block text-xs text-[#A1A1AA] mb-1">Prioritas</label>
+                      <label className="block text-xs text-[#8E8E93] mb-1">Prioritas</label>
                       <select
                         value={priority}
                         onChange={(e) => setPriority(e.target.value as ProjectPriority)}
@@ -299,7 +299,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               )}
 
               <div>
-                <label className="block text-xs text-[#A1A1AA] mb-1">
+                <label className="block text-xs text-[#8E8E93] mb-1">
                   {tab === 'note' ? 'Isi catatan' : 'Catatan / deskripsi (opsional)'}
                 </label>
                 <textarea
@@ -313,18 +313,18 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             </>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t glass-divider">
             <button
               type="button"
               onClick={resetAndClose}
-              className="px-4 py-2 text-xs font-medium text-[#E4E4E7] hover:bg-white/[0.08] glass-input rounded-lg cursor-pointer"
+              className="px-4 py-2 text-xs font-medium btn-ghost rounded-lg cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 text-xs font-medium bg-[#FAFAFA] text-[#090A0F] hover:bg-[#E4E4E7] rounded-lg cursor-pointer disabled:opacity-60"
+              className="px-5 py-2 text-xs font-medium btn-primary rounded-lg cursor-pointer disabled:opacity-60"
             >
               {saving ? 'Menyimpan...' : 'Simpan'}
             </button>
